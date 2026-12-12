@@ -662,7 +662,7 @@ Apply with `net_restart`.
 | `r_offsetFactor` | GL=-1, VK=-2 | LC | Polygon offset factor. |
 | `r_offsetunits` | GL=-2, VK=-1 | LC | Polygon offset units. |
 | `r_znear` | `4` | C | Near clipping distance. |
-| `r_ambientScale` | `0.6` | C | Ambient light on models. |
+| `r_ambientScale` | `0.6` | S | Ambient light on models. |
 | `r_directedScale` | `1` | C | Direct light on models. |
 | `r_debuglight` | `0` |  | Print model lighting values. |
 | `r_debugSort` | `0` | C | Hide shaders above this sort order. |
