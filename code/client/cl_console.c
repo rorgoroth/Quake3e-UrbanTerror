@@ -364,10 +364,19 @@ void Con_CheckResize( console_t *console )
 	bigchar_width = BIGCHAR_WIDTH * scale * cls.con_factor;
 	bigchar_height = BIGCHAR_HEIGHT * scale * cls.con_factor;
 
+	if ( smallchar_width < 1 ) smallchar_width = 1;
+	if ( smallchar_height < 1 ) smallchar_height = 1;
+	if ( bigchar_width < 1 ) bigchar_width = 1;
+	if ( bigchar_height < 1 ) bigchar_height = 1;
+
 	if ( cls.glconfig.vidWidth == 0 ) // video hasn't been initialized yet
 	{
 		g_console_field_width = DEFAULT_CONSOLE_WIDTH;
 		width = DEFAULT_CONSOLE_WIDTH * scale;
+		if ( width < 1 )
+			width = 1;
+		else if ( width > MAX_CONSOLE_WIDTH )
+			width = MAX_CONSOLE_WIDTH;
 		console->linewidth = width;
 		console->totallines = CON_TEXTSIZE / console->linewidth;
 		console->vispage = 4;
@@ -377,6 +386,8 @@ void Con_CheckResize( console_t *console )
 	else
 	{
 		width = ((cls.glconfig.vidWidth / smallchar_width) - 2);
+		if ( width < 1 )
+			width = 1;
 
 		g_console_field_width = width;
 		g_consoleField.widthInChars = g_console_field_width;
@@ -385,6 +396,8 @@ void Con_CheckResize( console_t *console )
 			width = MAX_CONSOLE_WIDTH;
 
 		vispage = cls.glconfig.vidHeight / ( smallchar_height * 2 ) - 1;
+		if ( vispage < 1 )
+			vispage = 1;
 
 		if ( old_vispage == vispage && old_width == width )
 			return;
