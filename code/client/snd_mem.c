@@ -45,8 +45,8 @@ memory management
 
 static	sndBuffer	*buffer = NULL;
 static	sndBuffer	*freelist = NULL;
-static	int inUse = 0;
-static	int totalInUse = 0;
+static	size_t inUse = 0;
+static	size_t totalInUse = 0;
 
 short *sfxScratchBuffer = NULL;
 sfx_t *sfxScratchPointer = NULL;
@@ -82,7 +82,8 @@ void SND_setup( void )
 {
 	sndBuffer *p, *q;
 	cvar_t	*cv;
-	int scs, sz;
+	int scs;
+	size_t sz;
 	static int old_scs = -1;
 
 	cv = Cvar_Get( "com_soundMegs", DEF_COMSOUNDMEGS, CVAR_LATCH | CVAR_ARCHIVE );
@@ -101,7 +102,7 @@ void SND_setup( void )
 		scs = 1536 * 2;
 #endif
 
-	sz = scs * sizeof( sndBuffer );
+	sz = (size_t)scs * sizeof( sndBuffer );
 
 	// realloc buffer if com_soundMegs changed
 	if ( old_scs != scs ) {
@@ -118,7 +119,7 @@ void SND_setup( void )
 
 	// -EC-
 	if ( buffer == NULL ) {
-		Com_Error( ERR_FATAL, "Error allocating %i bytes for sound buffer", sz );
+		Com_Error( ERR_FATAL, "Error allocating %" PRIz "u bytes for sound buffer", sz );
 	} else {
 		Com_Memset( buffer, 0, sz );
 	}
@@ -133,14 +134,14 @@ void SND_setup( void )
 
 	// clear scratch buffer -EC-
 	if ( sfxScratchBuffer == NULL ) {
-		Com_Error( ERR_FATAL, "Error allocating %i bytes for sfxScratchBuffer",	sz );
+		Com_Error( ERR_FATAL, "Error allocating %" PRIz "u bytes for sfxScratchBuffer",	sz );
 	} else {
 		Com_Memset( sfxScratchBuffer, 0, sz );
 	}
 
 	sfxScratchPointer = NULL;
 
-	inUse = scs * sizeof( sndBuffer );
+	inUse = (size_t)scs * sizeof( sndBuffer );
 	totalInUse = 0; // -EC-
 
 	p = buffer;
@@ -191,7 +192,7 @@ static int ResampleSfx( sfx_t *sfx, int channels, int inrate, int inwidth, int s
 
 	srcsample = 0;
 	samplefrac = 0;
-	fracstep = stepscale * 256 * channels;
+	fracstep = stepscale * 256;
 	chunk = sfx->soundData;
 
 	for (i=0 ; i<outcount ; i++)
@@ -202,9 +203,9 @@ static int ResampleSfx( sfx_t *sfx, int channels, int inrate, int inwidth, int s
 		for (j=0 ; j<channels ; j++)
 		{
 			if( inwidth == 2 ) {
-				sample = ( ((short *)data)[srcsample+j] );
+				sample = ( ((short *)data)[srcsample*channels+j] );
 			} else {
-				sample = (unsigned int)( (unsigned char)(data[srcsample+j]) - 128) << 8;
+				sample = (unsigned int)( (unsigned char)(data[srcsample*channels+j]) - 128) << 8;
 			}
 			part = (i*channels+j)&(SND_CHUNK_SIZE-1);
 			if (part == 0) {
@@ -343,5 +344,5 @@ qboolean S_LoadSound( sfx_t *sfx )
 }
 
 void S_DisplayFreeMemory(void) {
-	Com_Printf("%d bytes free sound buffer memory, %d total used\n", inUse, totalInUse);
+	Com_Printf("%" PRIz "u bytes free sound buffer memory, %" PRIz "u total used\n", inUse, totalInUse);
 }
