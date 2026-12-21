@@ -1338,9 +1338,10 @@ Cvar_WriteVariables
 
 Appends lines containing "set variable value" for all variables
 with the archive flag set to qtrue.
+If nodefaults is set, variables whose value matches their default are skipped.
 ============
 */
-void Cvar_WriteVariables( fileHandle_t f )
+void Cvar_WriteVariables( fileHandle_t f, qboolean nodefaults )
 {
 	cvar_t	*var;
 	char	buffer[MAX_CMD_LINE];
@@ -1365,7 +1366,7 @@ void Cvar_WriteVariables( fileHandle_t f )
 					value == var->latchedString ? "latched " : "", var->name );
 				continue;
 			}
-			if ( (var->flags & CVAR_NODEFAULT) && !strcmp( value, var->resetString ) ) {
+			if ( ( (var->flags & CVAR_NODEFAULT) || nodefaults ) && !strcmp( value, var->resetString ) ) {
 				continue;
 			}
 			len = Com_sprintf( buffer, sizeof( buffer ), "seta %s \"%s\"" Q_NEWLINE, var->name, value );

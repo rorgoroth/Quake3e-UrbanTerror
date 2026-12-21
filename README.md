@@ -15,6 +15,7 @@ Go to [Releases](https://github.com/rorgoroth/Quake3e-UrbanTerror/releases) for 
   - [Server-specific changes/additions](#server-specific-changesadditions)
   - [More in-depth command examples](#more-in-depth-command-examples)
     - [\\in\_minimize](#in_minimize)
+    - [\\writeconfig](#writeconfig)
     - [Fast client downloads](#fast-client-downloads)
     - [Fast client-initiated downloads](#fast-client-initiated-downloads)
     - [Conditional shader stages](#conditional-shader-stages)
@@ -87,6 +88,7 @@ Performance is usually greater or equal to other opengl1 renderers
 * `\com_affinityMask` - bind Quake3e process to bitmask-specified CPU core(s)
 * Raized filesystem limits, much faster startup with 1000+ pk3 files in use, level restart times were also reduced as well
 * `\fs_locked 0|1` - Keep opened pk3 files locked or not, removes pk3 file limit when unlocked
+* [`\writeconfig [-nd | -no-defaults] <filename>`](#writeconfig) - Write archived cvars and key bindings to a config file, optionally omitting cvars that are set to their default values
 
 ## Client-specific changes/additions
 
@@ -169,6 +171,15 @@ cvar that specifies hotkey for fast minimize/restore main windows, set values in
 * `\in_minimize "lshift+ralt+p"`
 
 or so then do `\in_restart` to apply changes.
+
+### \writeconfig
+
+Writes key bindings and all archived cvars to a config file:
+
+* `\writeconfig <filename>` - write everything, same as the automatic config written on exit
+* `\writeconfig -nd <filename>` or `\writeconfig -no-defaults <filename>` - omit cvars that are currently set to their default value
+
+The `.cfg` extension is added automatically if omitted. Using `-nd` produces a much smaller file containing only the settings you have actually changed, which is useful for sharing or backing up your configuration without pinning every cvar to the current default. Tab completion works for the filename after the switch as well.
 
 ### Fast client downloads
 

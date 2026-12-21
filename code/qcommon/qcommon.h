@@ -638,9 +638,10 @@ qboolean Cvar_Command( void );
 // command.  Returns true if the command was a variable reference that
 // was handled. (print or change)
 
-void 	Cvar_WriteVariables( fileHandle_t f );
+void 	Cvar_WriteVariables( fileHandle_t f, qboolean nodefaults );
 // writes lines containing "set variable value" for all variables
 // with the archive flag set to true.
+// if nodefaults is set, variables at their default value are omitted.
 
 void	Cvar_Init( void );
 

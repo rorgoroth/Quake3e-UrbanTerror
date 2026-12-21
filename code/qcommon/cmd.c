@@ -1153,6 +1153,12 @@ Cmd_CompleteWriteCfgName
 void Cmd_CompleteWriteCfgName( const char *args, int argNum ) {
 	if( argNum == 2 ) {
 		Field_CompleteFilename( "", "cfg", qfalse, FS_MATCH_EXTERN | FS_MATCH_STICK );
+	} else if ( argNum == 3 ) {
+		// filename follows the optional -nd / -no-defaults switch
+		const char *opt = Cmd_Argv( 1 );
+		if ( !Q_stricmp( opt, "-nd" ) || !Q_stricmp( opt, "-no-defaults" ) ) {
+			Field_CompleteFilename( "", "cfg", qfalse, FS_MATCH_EXTERN | FS_MATCH_STICK );
+		}
 	}
 }
 

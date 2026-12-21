@@ -4236,7 +4236,7 @@ void Com_Init( char *commandLine ) {
 
 //==================================================================
 
-static void Com_WriteConfigToFile( const char *filename ) {
+static void Com_WriteConfigToFile( const char *filename, qboolean nodefaults ) {
 	fileHandle_t	f;
 
 	f = FS_FOpenFileWrite( filename );
@@ -4251,7 +4251,7 @@ static void Com_WriteConfigToFile( const char *filename ) {
 #ifndef DEDICATED
 	Key_WriteBindings( f );
 #endif
-	Cvar_WriteVariables( f );
+	Cvar_WriteVariables( f, nodefaults );
 	FS_FCloseFile( f );
 }
 
@@ -4279,7 +4279,7 @@ void Com_WriteConfiguration( void ) {
 	}
 	cvar_modifiedFlags &= ~CVAR_ARCHIVE;
 
-	Com_WriteConfigToFile( Q3CONFIG_CFG );
+	Com_WriteConfigToFile( Q3CONFIG_CFG, qfalse );
 
 #ifndef DEDICATED
 	gamedir = FS_GetCurrentGameDir();
@@ -4303,13 +4303,22 @@ Write the config file to a specific name
 static void Com_WriteConfig_f( void ) {
 	char	filename[MAX_QPATH];
 	const char *ext;
+	int		arg = 1;
+	qboolean nodefaults = qfalse;
 
-	if ( Cmd_Argc() != 2 ) {
-		Com_Printf( "Usage: writeconfig <filename>\n" );
+	if ( Cmd_Argc() > arg && ( !Q_stricmp( Cmd_Argv( arg ), "-nd" ) || !Q_stricmp( Cmd_Argv( arg ), "-no-defaults" ) ) ) {
+		nodefaults = qtrue;
+		arg++;
+	}
+
+	// exactly one filename must follow the optional switch
+	if ( Cmd_Argc() != arg + 1 ) {
+		Com_Printf( "Usage: writeconfig [-nd | -no-defaults] <filename>\n"
+			"Use '-nd' or '-no-defaults' to omit cvars that are set to their default values.\n" );
 		return;
 	}
 
-	Q_strncpyz( filename, Cmd_Argv(1), sizeof( filename ) );
+	Q_strncpyz( filename, Cmd_Argv( arg ), sizeof( filename ) );
 	COM_DefaultExtension( filename, sizeof( filename ), ".cfg" );
 
 	if ( !FS_AllowedExtension( filename, qfalse, &ext ) ) {
@@ -4317,8 +4326,8 @@ static void Com_WriteConfig_f( void ) {
 		return;
 	}
 
-	Com_Printf( "Writing %s.\n", filename );
-	Com_WriteConfigToFile( filename );
+	Com_Printf( "Writing %s%s.\n", filename, nodefaults ? " (no default values)" : "" );
+	Com_WriteConfigToFile( filename, nodefaults );
 }
 
 
