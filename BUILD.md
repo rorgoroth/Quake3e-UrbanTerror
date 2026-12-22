@@ -1,146 +1,168 @@
-## Build Instructions
+# Building Quake3e Urban Terror
 
-### windows/msvc
+Run all commands from the repository root. All builds need a copy of the source:
 
-Install Visual Studio Community Edition 2017 or later and compile `quake3e` project from solution
+```sh
+git clone https://github.com/rorgoroth/Quake3e-UrbanTerror.git
+cd Quake3e-UrbanTerror
+```
 
-`code/win32/msvc2017/quake3e.sln`
+The repository contains no game content. Copy the built files into your existing Urban Terror installation.
 
-Copy resulting exe from `code/win32/msvc2017/output` directory
+- [Windows (MSVC)](#windows-msvc)
+- [Windows (MinGW)](#windows-mingw)
+- [macOS](#macos)
+- [Linux (Ubuntu)](#linux-ubuntu)
+- [BSD (FreeBSD)](#bsd-freebsd)
+- [PowerPC 64-bit (ppc64le / ppc64)](#powerpc-64-bit-ppc64le--ppc64)
+- [Make options](#make-options)
 
-To compile with Vulkan backend - clean solution, right click on `quake3e` project, find `Project Dependencies` and select `renderervk` instead of `renderer`
+## Windows (MSVC)
 
----
+Install Visual Studio 2017 or later with the "Desktop development with C++" workload. SDL2 and libcurl do not need installing.
 
-### windows/msys2
+### Visual Studio
 
-Install the build dependencies:
+1. Open `code/win32/msvc2017/quake3e.sln`
+2. Select the `Release` configuration and the `Win64` platform
+3. Build `quake3e` (client) and/or `quake3e-ded` (dedicated server)
 
-`MSYS2 MSYS`
+The binaries are written to `code/win32/msvc2017/output`.
 
-* pacman -Syu
-* pacman -S make mingw-w64-x86_64-gcc mingw-w64-i686-gcc
+The client uses the OpenGL renderer by default. For Vulkan, clean the solution, right click the `quake3e` project, open `Project Dependencies`, select `renderervk` instead of `renderer`, then rebuild.
 
-Use `MSYS2 MINGW32` or `MSYS2 MINGW64` depending on your target system, then copy resulting binaries from created `build` directory or use command:
+### Command line
 
-`make install DESTDIR=<path_to_game_files>`
+From a Developer Command Prompt, build a renderer first and then the client:
 
----
+```bat
+msbuild code\win32\msvc2017\renderervk.vcxproj -p:Configuration=Release,Platform=x64
+msbuild code\win32\msvc2017\quake3e.vcxproj -p:TargetName=quake3e,Configuration=Release,Platform=x64,UseWasapi=USE_WASAPI=0
+```
 
-### windows/mingw
+For OpenGL, build `renderer.vcxproj` instead of `renderervk.vcxproj`. Clean both the renderer and client projects (`-t:Clean`) before switching.
 
-All build dependencies (libraries, headers) are bundled-in
+Dedicated server:
 
-Build with either `make ARCH=x86` or `make ARCH=x86_64` commands depending on your target system, then copy resulting binaries from created `build` directory or use command:
+```bat
+msbuild code\win32\msvc2017\quake3e-ded.vcxproj -p:TargetName=quake3e.ded,Configuration=Release,Platform=x64
+```
 
-`make install DESTDIR=<path_to_game_files>`
+## Windows (MinGW)
 
----
+Install [MSYS2](https://www.msys2.org/), open the `MSYS2 UCRT64` terminal and install the dependencies:
 
-### generic/ubuntu linux/bsd
+```sh
+pacman -Syu
+pacman -S make mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-zlib mingw-w64-ucrt-x86_64-zstd mingw-w64-ucrt-x86_64-brotli mingw-w64-ucrt-x86_64-libpsl
+```
 
-You may need to run the following commands to install packages (using fresh ubuntu-18.04 installation as example):
+Build:
 
-* sudo apt install make gcc libcurl4-openssl-dev mesa-common-dev
-* sudo apt install libxxf86dga-dev libxrandr-dev libxxf86vm-dev libasound-dev
-* sudo apt install libsdl2-dev
+```sh
+make -j$(nproc)
+```
 
-Build with: `make`
+The binaries are written to `build/release-mingw64-x86_64`. The client may need DLLs from `/ucrt64/bin` to run outside MSYS2.
 
-Copy the resulting binaries from created `build` directory or use command:
+### Cross-compiling from Linux
 
-`make install DESTDIR=<path_to_game_files>`
+```sh
+sudo apt install make mingw-w64
+make -j$(nproc) PLATFORM=mingw32 ARCH=x86_64
+```
 
----
+## macOS
 
-### Arch Linux
+Install the Xcode Command Line Tools and MoltenVK (required to run the Vulkan renderer):
 
-The package `quake3e-git` can either be installed through your favourite AUR helper, or manually using these commands:
+```sh
+xcode-select --install
+brew install molten-vk
+```
 
-Download the snapshot from AUR:
+SDL2 is bundled. Build:
 
-`curl -O https://aur.archlinux.org/cgit/aur.git/snapshot/quake3e-git.tar.gz`
+```sh
+make -j$(sysctl -n hw.logicalcpu)
+```
 
-Extract the snapshot:
+To build for a specific architecture, add `ARCH=x86_64` or `ARCH=aarch64`. The binaries are written to `build/release-darwin-<arch>`; keep `libSDL2-2.0.0.dylib` alongside the client.
 
-`tar xfz quake3e-git.tar.gz`
+When using `make install`, add `STRIP=echo` to skip stripping.
 
-Enter the extracted directory:
+## Linux (Ubuntu)
 
-`cd quake3e-git`
+Install the dependencies:
 
-Build and install `quake3e-git`:
+```sh
+sudo apt install make gcc libcurl4-openssl-dev mesa-common-dev libxxf86dga-dev libxrandr-dev libxxf86vm-dev libasound2-dev libsdl2-dev
+```
 
-`makepkg -risc`
+Build:
 
----
+```sh
+make -j$(nproc) USE_SDL=1
+```
 
-### raspberry pi os
+`USE_SDL=1` matches the release builds. Omit it to use the native X11/ALSA backend. The binaries are written to `build/release-linux-<arch>`.
 
-Install the build dependencies:
+## BSD (FreeBSD)
 
-* apt install libsdl2-dev libxxf86dga-dev libcurl4-openssl-dev
+Install the dependencies:
 
-Build with: `make`
+```sh
+pkg install gmake pkgconf sdl2 curl
+```
 
-Copy the resulting binaries from created `build` directory or use command:
+Build with GNU Make (`gmake`, not `make`):
 
-`make install DESTDIR=<path_to_game_files>`
+```sh
+gmake -j$(sysctl -n hw.ncpu) USE_SDL=1
+```
 
----
+The binaries are written to `build/release-freebsd-<arch>`.
 
-### macos
+## PowerPC 64-bit (ppc64le / ppc64)
 
-* `brew install molten-vk` or install Vulkan SDK to use MoltenVK library
-* SDL2 is bundled by default (`USE_LOCAL_HEADERS=1`); to use a system framework instead, install SDL2.framework to `/Library/Frameworks` and pass `USE_LOCAL_HEADERS=0`
+Install the dependencies for your OS as above, then:
 
-Build with: `make` (binaries only) or `make app` (creates `build/release-darwin-<arch>/quake3e.app`)
+```sh
+# Linux
+make -j$(nproc) USE_SDL=1
 
-Copy the resulting binaries or `quake3e.app` bundle from the `build` directory to your Quake 3 folder (e.g. launch mods with `open -n quake3e.app --args +set fs_game cpma`)
+# FreeBSD: ARCH must be given, use ppc64le or ppc64
+gmake -j$(sysctl -n hw.ncpu) USE_SDL=1 ARCH=ppc64le
+```
 
----
+The default target is POWER8 (`-mcpu=power8 -mvsx`), which is the minimum for these builds. To enable the POWER9 JIT optimizations, override `OPTIMIZE` (setting `-mcpu` in `CFLAGS` has no effect, as the Makefile's flag comes later):
 
-### ppc64le / ppc64 (PowerPC 64-bit)
+```sh
+make -j$(nproc) USE_SDL=1 OPTIMIZE="-O2 -fvisibility=hidden -mcpu=power9 -mvsx"
+```
 
-Install the build dependencies (same as generic linux above), then build with:
+The resulting binary will not run on POWER8.
 
-`make`
+## Make options
 
-The JIT compiler (`vm_powerpc.c`) supports optional ISA-level optimizations that are enabled automatically based on compiler target flags:
+These apply to every build above except MSVC.
 
-* **ISA 2.07 (POWER8)**: Uses direct-move instructions (`mtvsrwa`, `mfvsrwz`, `xscvdpsxws`) to eliminate memory round-trips in float/int conversions (`OP_CVIF`, `OP_CVFI`)
-* **ISA 3.0 (POWER9)**: Uses hardware modulo instructions (`modsw`, `moduw`) to replace 3-instruction sequences for `OP_MODI` and `OP_MODU`
+| Option | Default | Description |
+| --- | --- | --- |
+| `BUILD_CLIENT` | `1` | Build the client |
+| `BUILD_SERVER` | `1` | Build the dedicated server |
+| `USE_SDL` | `0` (`1` on macOS) | Use SDL2 for video, audio and input |
+| `USE_CURL` | `1` | HTTP/FTP downloads |
+| `RENDERER_DEFAULT` | `vulkan` | `vulkan` or `opengl` |
+| `USE_RENDERER_DLOPEN` | `0` | Build renderers as libraries, switchable with `\cl_renderer` |
+| `USE_SYSTEM_JPEG` | `0` | Use the system libjpeg |
 
-To enable these optimizations, pass the appropriate `-mcpu` flag:
+Run `make clean` before changing options.
 
-`make CFLAGS='-mcpu=power8'` - enable ISA 2.07 optimizations
+To install, pass the same options as for the build:
 
-`make CFLAGS='-mcpu=power9'` - enable ISA 2.07 + ISA 3.0 optimizations
+```sh
+make install DESTDIR=/path/to/UrbanTerror
+```
 
-`make CFLAGS='-mcpu=native'` - auto-detect based on build machine (note: resulting binary may not be portable to older hardware)
-
-Without explicit `-mcpu`, the optimizations depend on the compiler/distro defaults. The JIT gracefully falls back to baseline instruction sequences when the target ISA level is not available.
-
----
-
-Several Makefile options are available for linux/mingw/macos builds:
-
-`BUILD_CLIENT=1` - build unified client/server executable, enabled by default
-
-`BUILD_SERVER=1` - build dedicated server executable, enabled by default
-
-`USE_SDL=0`- use SDL2 backend for video, audio, input subsystems, enabled by default, enforced for macos
-
-`USE_VULKAN=1` - build vulkan modular renderer, enabled by default
-
-`USE_OPENGL=1` - build opengl modular renderer, enabled by default
-
-`USE_RENDERER_DLOPEN=1` - do not link single renderer into client binary, compile all enabled renderers as dynamic libraries and allow to switch them on the fly via `\cl_renderer` cvar, enabled by default
-
-`RENDERER_DEFAULT=opengl` - set default value for `\cl_renderer` cvar or use selected renderer for static build for `USE_RENDERER_DLOPEN=0`, valid options are `opengl`, `vulkan`
-
-`USE_SYSTEM_JPEG=0` - use current system JPEG library, disabled by default
-
-Example:
-
-`make BUILD_SERVER=0 USE_RENDERER_DLOPEN=0 RENDERER_DEFAULT=vulkan` - which means do not build dedicated binary, build client with single static vulkan renderer
+For a debug build, use `make debug`.
