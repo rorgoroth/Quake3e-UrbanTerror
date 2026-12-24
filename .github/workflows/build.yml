@@ -24,16 +24,16 @@ jobs:
         msbuild code\win32\msvc2017\quake3e-ded.vcxproj -p:TargetName=quake3e.ded,Configuration=Release,Platform=x64 -t:Clean
 
         msbuild code\win32\msvc2017\renderer.vcxproj -p:Configuration=Release,Platform=x64 /p:PlatformToolset=v143
-        msbuild code\win32\msvc2017\quake3e.vcxproj -p:TargetName=quake3e,Configuration=Release,Platform=x64,UseWasapi=USE_WASAPI=0 /p:PlatformToolset=v143
+        msbuild code\win32\msvc2017\quake3e.vcxproj -p:TargetName=quake3e,Configuration=Release,Platform=x64 /p:PlatformToolset=v143
         copy code\win32\msvc2017\output\quake3e.exe bin\quake3e.exe
         msbuild code\win32\msvc2017\renderer.vcxproj -p:Configuration=Release,Platform=x64 -t:Clean
-        msbuild code\win32\msvc2017\quake3e.vcxproj -p:TargetName=quake3e,Configuration=Release,Platform=x64,UseWasapi=USE_WASAPI=0 -t:Clean
+        msbuild code\win32\msvc2017\quake3e.vcxproj -p:TargetName=quake3e,Configuration=Release,Platform=x64 -t:Clean
 
         msbuild code\win32\msvc2017\renderervk.vcxproj -p:Configuration=Release,Platform=x64 /p:PlatformToolset=v143
-        msbuild code\win32\msvc2017\quake3e.vcxproj -p:TargetName=quake3e,Configuration=Release,Platform=x64,UseWasapi=USE_WASAPI=0 /p:PlatformToolset=v143
+        msbuild code\win32\msvc2017\quake3e.vcxproj -p:TargetName=quake3e,Configuration=Release,Platform=x64 /p:PlatformToolset=v143
         copy code\win32\msvc2017\output\quake3e.exe bin\quake3e-vulkan.exe
         msbuild code\win32\msvc2017\renderervk.vcxproj -p:Configuration=Release,Platform=x64 -t:Clean
-        msbuild code\win32\msvc2017\quake3e.vcxproj -p:TargetName=quake3e,Configuration=Release,Platform=x64,UseWasapi=USE_WASAPI=0 -t:Clean
+        msbuild code\win32\msvc2017\quake3e.vcxproj -p:TargetName=quake3e,Configuration=Release,Platform=x64 -t:Clean
 
     - uses: actions/upload-artifact@v7
       with:

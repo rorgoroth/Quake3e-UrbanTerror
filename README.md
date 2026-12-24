@@ -165,6 +165,7 @@ Performance is usually greater or equal to other opengl1 renderers
 * [Tabbed console](#tabbed-console) with separate frag and chat tabs
 * [`.urtdemo` recording and automatic recording](#demos)
 * [dmaHD 3D sound](#dmahd-3d-sound), enabled by default
+* `\s_driver wasapi|dsound` - Windows-only, select the audio backend. WASAPI is the default on Windows 7 and newer, DirectSound is the fallback. Apply with `\snd_restart`
 * `\tellme <text>` - Send a private message to yourself
 
 ## Server-specific changes/additions

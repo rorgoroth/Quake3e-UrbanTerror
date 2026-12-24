@@ -37,8 +37,10 @@ From a Developer Command Prompt, build a renderer first and then the client:
 
 ```bat
 msbuild code\win32\msvc2017\renderervk.vcxproj -p:Configuration=Release,Platform=x64
-msbuild code\win32\msvc2017\quake3e.vcxproj -p:TargetName=quake3e,Configuration=Release,Platform=x64,UseWasapi=USE_WASAPI=0
+msbuild code\win32\msvc2017\quake3e.vcxproj -p:TargetName=quake3e,Configuration=Release,Platform=x64
 ```
+
+The client includes both the WASAPI and DirectSound audio backends, selectable with `\s_driver`. To build with DirectSound only, add `UseWasapi=USE_WASAPI=0` to the client's `-p:` properties.
 
 For OpenGL, build `renderer.vcxproj` instead of `renderervk.vcxproj`. Clean both the renderer and client projects (`-t:Clean`) before switching.
 
