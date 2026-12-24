@@ -1,8 +1,8 @@
 # Quake3e Urban Terror
 
-This is a continuation of the innactive [urbanterror-slim](https://github.com/omg-urt/urbanterror-slim) project, kept fully up-to-date with all relevent changes from [Quake3e](https://github.com/ec-/Quake3e).
+This is a continuation of the inactive [urbanterror-slim](https://github.com/omg-urt/urbanterror-slim) project, kept fully up-to-date with all relevant changes from [Quake3e](https://github.com/ec-/Quake3e).
 
-Go to [Releases](https://github.com/rorgoroth/Quake3e-UrbanTerror/releases) for Windows, Mac and Linux builds. You can also go to [rorgoroth/mingw-cmake-env/releases](https://github.com/rorgoroth/mingw-cmake-env/releases) to download latest Windows nightly binaries, however these are for build testing only and not recommeneded or supported.
+Go to [Releases](https://github.com/rorgoroth/Quake3e-UrbanTerror/releases) for Windows, Mac and Linux builds. You can also go to [rorgoroth/mingw-cmake-env/releases](https://github.com/rorgoroth/mingw-cmake-env/releases) to download latest Windows nightly binaries, however these are for build testing only and not recommended or supported.
 
 *This repository does not contain any game content so in order to play you must copy the resulting binaries into your existing Urban Terror installation.*
 
@@ -32,7 +32,7 @@ Go to [Releases](https://github.com/rorgoroth/Quake3e-UrbanTerror/releases) for 
 * Raw mouse input support, enabled automatically instead of DirectInput (`\in_mouse 1`) if available
 * `\in_minimize` - hotkey for minimize/restore main window (win32-only, direct replacement for Q3Minimizer)
 * `\video-pipe` - to use external ffmpeg binary as an encoder for better quality and smaller output files
-* Significally reworked QVM (Quake Virtual Machine)
+* Significantly reworked QVM (Quake Virtual Machine)
 * Improved server-side DoS protection, much reduced memory usage
 * Raised filesystem limits (up to 20,000 maps can be handled in a single directory)
 * Reworked Zone memory allocator, no more out-of-memory errors
@@ -86,14 +86,14 @@ Performance is usually greater or equal to other opengl1 renderers
 * A lot of security, performance and bug fixes
 * Much improved autocompletion (map, demo, exec and other commands), in-game `\callvote` argument autocompletion
 * `\com_affinityMask` - bind Quake3e process to bitmask-specified CPU core(s)
-* Raized filesystem limits, much faster startup with 1000+ pk3 files in use, level restart times were also reduced as well
+* Raised filesystem limits, much faster startup with 1000+ pk3 files in use, level restart times were also reduced as well
 * `\fs_locked 0|1` - Keep opened pk3 files locked or not, removes pk3 file limit when unlocked
 * [`\writeconfig [-nd | -no-defaults] <filename>`](#writeconfig) - Write archived cvars and key bindings to a config file, optionally omitting cvars that are set to their default values
 
 ## Client-specific changes/additions
 
 * Raw mouse input support, enabled automatically instead of DirectInput (`\in_mouse 1`) on Windows XP and newer windows operating systems
-* Unlagged mouse processing, can be reverted by setting `in_lagged 1`
+* Unlagged mouse processing
 * MOUSE4 and MOUSE5 works in `\in_mouse -1` mode
 * `\minimize` in-game command to minimize main window, can be used with binds/scripting
 * [`\in_minimize`](#in_minimize) - hotkey for minimize/restore main window (direct replacement for Q3Minimizer)
@@ -104,23 +104,23 @@ Performance is usually greater or equal to other opengl1 renderers
 * `\in_nograb 0|1` Do not capture mouse in game, may be useful during online streaming.
 * `\s_muteWhenUnfocused 0|1`
 * `\s_muteWhenMinimized 0|1`
-* `\s_device` - Linux-only, specified sound device to use with ALSA, enter aplay -L in your shell to see all available options
+* `\s_device` - Linux-only, specifies the sound device to use with ALSA, enter aplay -L in your shell to see all available options
 * `\screenshotBMP` and `\screenshotBMP clipboard` commands
 * Hardcoded PrintScreen key - For "\screenshotBMP clipboard"
 * Hardcoded Shift+PrintScreen - For "\screenshotBMP"
-* `\com_maxfpsUnfocused` - Will save cpu when inactive,set to your desktop refresh rate, for example
+* `\com_maxfpsUnfocused` - Will save cpu when inactive, set to your desktop refresh rate, for example
 * `\com_skipIdLogo 0|1`- Skip playing idlogo movie at startup
-* `\com_yieldCPU <milliseconds>` - Try to sleep specified amout of time between rendered frames when game is active, this will greatly reduce CPU load, use `0` only if you're experiencing some lags (also it is usually reduces performance on integrated graphics because CPU steals GPU's power budget)
+* `\com_yieldCPU <milliseconds>` - Try to sleep specified amount of time between rendered frames when game is active, this will greatly reduce CPU load, use `0` only if you're experiencing some lags (it also usually reduces performance on integrated graphics because CPU steals GPU's power budget)
 * `\r_defaultImage <filename>|#rgb|#rrggbb` - Replace default (missing) image texture by either exact file or solid #rgb|#rrggbb background color
 * `\r_vbo 0|1` - Use Vertex Buffer Objects to cache static map geometry, may improve FPS on modern GPUs, increases hunk memory usage by 15-30MB (map-dependent)
 
 * `\r_fbo 0|1` - Use framebuffer objects, enables gamma correction in windowed mode and allows arbitrary size (i.e. greater than logical desktop resolution) screenshot/video capture, required for bloom, hdr rendering, anti-aliasing, greyscale effects, OpenGL 3.0+ required
-* `\r_hdr \-1|0|1` - Select texture format for framebuffer:
+* `\r_hdr -1|0|1` - Select texture format for framebuffer:
   * `-1` - 4-bit, for testing purposes, heavy color banding, might not work on all systems
   * `0` - 8 bit, default, moderate color banding with multi-stage shaders
   * `1` - 16 bit, enhanced blending precision, no color banding, might decrease performance on AMD/Intel GPUs
 
-* `\r_bloom 0|1|2` - High-quality light bloom postprocessing effect ([\r_bloom](#r_bloom))
+* `\r_bloom 0|1|2` - High-quality light bloom postprocessing effect ([details](#high-quality-bloom))
 * `\r_dlightMode 0|1|2` - Dynamic light mode
   * `0` - VQ3 'fake' dynamic lights
   * `1` - New high-quality per-pixel dynamic lights, slightly faster than VQ3's on modern hardware
@@ -128,26 +128,26 @@ Performance is usually greater or equal to other opengl1 renderers
 * `\r_modeFullscreen` - Dedicated mode string for fullscreen mode, set to `-2` to use desktop resolution, set empty to use `\r_mode` in all cases.
 * `\r_nomip 0|1`- Apply picmip only on worldspawn textures
 * `\r_neatsky 0|1` - nopicmip for skyboxes
-* `\r_greyscale [0..1.0]` - Desaturates rendered frame, requires [`\r_fbo 1`](#r_fbo), can be changed on the fly.
+* `\r_greyscale [0..1.0]` - Desaturates rendered frame, requires `\r_fbo 1`, can be changed on the fly.
 * `\r_mapGreyScale [-1.0..1.0]` - Desaturate world map textures only, works independently from `\r_greyscale`, Negative values desaturates lightmaps only.
-* `\r_ext_multisample 0|2|4|6|8` - Multi-sample anti-aliasing, requires [`\r_fbo 1`](#r_fbo), can be changed on the fly.
-* `\r_ext_supersample 0|1` - Super-sample anti-aliasing, requires [`\r_fbo 1`](#r_fbo)
+* `\r_ext_multisample 0|2|4|6|8` - Multi-sample anti-aliasing, requires `\r_fbo 1`, can be changed on the fly.
+* `\r_ext_supersample 0|1` - Super-sample anti-aliasing, requires `\r_fbo 1`
 * `\r_noborder 0|1` - To draw game window without border, hold ALT to drag & drop it with opened console.
 * `\r_noportals 0|1|2` - Disable in-game portals (1), and mirrors too (2)
-* Negative `\r_overBrightBits` - Force hardware gamma in windowed mode, not actual with [`\r_fbo 1`](#r_fbo).
-* [`\video-pipe`](#video-pipe) - Redirect captured video to ffmpeg input pipe and save encoded file as <filename>
-* [`\r_renderWidth | \r_renderHeight`](#arr) - arbitrary resolution rendering, requires [`\r_fbo 1`](#r_fbo)
+* Negative `\r_overBrightBits` - Force hardware gamma in windowed mode, not actual with `\r_fbo 1`.
+* [`\video-pipe`](#redirect-captured-video-to-ffmpeg-input-pipe) - Redirect captured video to ffmpeg input pipe and save encoded file as `<filename>`
+* [`\r_renderWidth | \r_renderHeight`](#arbitrary-resolution-rendering) - arbitrary resolution rendering, requires `\r_fbo 1`
 * `\cl_conColor [RRR GGG BBB AAA]` - Custom console color, non-archived, use `\seta` command to set archive flag and store in config
 * `\cl_autoNudge 0|1` - Automatic time nudge that uses your average ping as the time nudge, values:
   * `0` - Use fixed `\cl_timeNudge`
   * `1` - Factor of median average ping to use as timenudge
-* `\cl_mapAutoDownload 0|1` - automatic map download for play and demo playback (via automatic [`\dlmap`](#dlmap) call)
-* Less spam in console (try to set `\developer 1` to see what important things you missing)
+* `\cl_mapAutoDownload 0|1` - automatic map download for play and demo playback (via automatic [`\dlmap`](#fast-client-initiated-downloads) call)
+* Less spam in console (try to set `\developer 1` to see what important things you are missing)
 * Faster shader loading, tolerant to non-fatal errors
 * Fast client downloads (http/ftp redirection)
-* [`\download | \dlmap`](#dlmap) - Fast client-initiated downloads from specified map server
+* [`\download | \dlmap`](#fast-client-initiated-downloads) - Fast client-initiated downloads from specified map server
 * You can use `\record` during `\demo playback`
-* [Conditional shader stages](#condstages)
+* [Conditional shader stages](#conditional-shader-stages)
 * Linear dynamic lights
 
 ## Server-specific changes/additions
@@ -159,7 +159,7 @@ Performance is usually greater or equal to other opengl1 renderers
 * Userinfo filtering system, see docs/filter.txt
 * `rcon` Now is always available on dedicated servers
 * `rconPassword2` - Hidden master rcon password that can be set only from command line, eg: `+set rconPassword2 "123456"` can be used to change/revoke compromised `rconPassword`
-* Significally reduced memory usage for client slots.
+* Significantly reduced memory usage for client slots.
 
 ## More in-depth command examples
 
@@ -183,24 +183,24 @@ The `.cfg` extension is added automatically if omitted. Using `-nd` produces a m
 
 ### Fast client downloads
 
-Usually downloads in Q3 is slow because all downloaded data is requested/received from game server directly. So called \`download redirection' allows very fast downloads because game server just tells you from where you should download all required mods/maps etc. - it can be internet or local http/ftp server
+Usually downloads in Q3 are slow because all downloaded data is requested/received from game server directly. So called \`download redirection' allows very fast downloads because game server just tells you from where you should download all required mods/maps etc. - it can be internet or local http/ftp server
 So what you need:
 
-set `sv_dlURL` cvar to download location, for example: `sets sv_dlURL "ftp://myftp.com/games/q3"`
+set `sv_dlURL` cvar (default `urt.li`) to download location, for example: `sets sv_dlURL "ftp://myftp.com/games/q3"`
 Please note that your link should point on root game directory not particular mod or so.
 
 Fill your download location with files. Please note that you should post ALL files that client may download, don't worry about pk3 overflows etc. on client side as client will download and use only required files
 
 ### Fast client-initiated downloads
 
-You can easy download pk3 files you need from any ftp/http/etc resource via following commands:
+You can easily download pk3 files you need from any ftp/http/etc resource via following commands:
 
 * `\download filename.pk3`
 * `\dlmap mapname.pk3`
 
 `\dlmap` is the same as `\download` but also will check for map existence
 
-`cl_dlURL` cvar must point to a download location, where (optional) `%1` pattern will be replaced by `\download|dlmap` command argument (filename/mapmane) and HTTP header may be analysed to obtain destination filename
+`cl_dlURL` cvar must point to a download location (default `http://urt.li/q3ut4/%1.pk3`), where (optional) `%1` pattern will be replaced by `\download|dlmap` command argument (filename/mapname) and HTTP header may be analysed to obtain destination filename
 
 For example:
 
@@ -213,8 +213,8 @@ To stop download just specify '-' as argument:
 
 `cl_dlDirectory` cvar specifies where to save downloaded files:
 
-* `0` - save in current game directory
-* `1` - save in fs_basegame (baseq3) directory
+* `0` - save in the `download` subfolder of the current game directory (default)
+* `1` - save in `q3ut4/download`
 
 ### Conditional shader stages
 
@@ -262,11 +262,11 @@ lvalue-only conditions are supported, count of conditions inside if()/elif() is 
 
 In order to use this functionality you need to install ffmpeg package (on Linux) or put ffmpeg binary near quake3e executable (on Windows).
 
-Use `\cl_aviPipeFormat` to control encoder parameters passed to ffmpeg, see [ffmpeg documentation](https://trac.ffmpeg.org/wiki/Encode/YouTube) for details, default value is set according to YouTube recommendations:
+Use `\cl_aviPipeFormat` to control encoder parameters passed to ffmpeg, see [ffmpeg documentation](https://trac.ffmpeg.org/wiki/Encode/YouTube) for details. The default value is:
 
-`-c:v libx264 -preset slow -crf 18 -c:a aac -b:a 192k -pix_fmt yuv420p`
+`-preset medium -crf 23 -c:v libx264 -flags +cgop -pix_fmt yuvj420p -bf 2 -c:a aac -strict -2 -b:a 160k -movflags faststart`
 
-If you need higher bitrate - decrease `-crf` parameter, if you need better compression at cost of cpu time - set `-preset` to *slow* or *slower*.
+If you need higher quality and bitrate - decrease the `-crf` parameter, if you need better compression at cost of cpu time - set `-preset` to *slow* or *slower*.
 
 And since ffmpeg can utilize all available CPU cores for faster encoding - make sure you have `\com_affinityMask` set to 0.
 
@@ -285,7 +285,7 @@ It may be useful if you want to render and record 4k+ video on HD display or if 
 
 ### High-Quality Bloom
 
-Requires [`\r_fbo 1`](#r_fbo), available operation modes via `\r_bloom` cvar:
+Requires `\r_fbo 1`, available operation modes via `\r_bloom` cvar:
 
 * `0` - disabled
 * `1` - enabled
