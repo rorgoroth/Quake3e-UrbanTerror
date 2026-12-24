@@ -15,6 +15,12 @@ Go to [Releases](https://github.com/rorgoroth/Quake3e-UrbanTerror/releases) for 
   - [Server-specific changes/additions](#server-specific-changesadditions)
   - [More in-depth command examples](#more-in-depth-command-examples)
     - [\\in\_minimize](#in_minimize)
+    - [Tabbed console](#tabbed-console)
+    - [Demos](#demos)
+    - [dmaHD 3D sound](#dmahd-3d-sound)
+    - [Filtering and bans](#filtering-and-bans)
+    - [Player admin commands](#player-admin-commands)
+    - [Country lookup](#country-lookup)
     - [\\writeconfig](#writeconfig)
     - [Fast client downloads](#fast-client-downloads)
     - [Fast client-initiated downloads](#fast-client-initiated-downloads)
@@ -65,6 +71,13 @@ Based on [Quake-III-Arena-Kenny-Edition](https://github.com/kennyalive/Quake-III
 * Bloom post-processing effect
 * Arbitrary resolution rendering
 * Greyscale mode
+
+Vulkan-only settings:
+
+* `\r_device` - Select the GPU to render with: `-1` first discrete GPU (default), `-2` first integrated GPU, `0` or higher for an explicit device index. Apply with `\vid_restart`
+* `\r_dither 0|1` - Ordered dithering, requires `\r_fbo 1`
+* `\r_presentBits` - Color bits used for presentation surfaces (default `24`), requires `\r_fbo 1`
+* `\r_ext_alpha_to_coverage 0|1` - Alpha-to-coverage for multisampling, requires `\r_fbo 1`
 
 In general, not counting offscreen rendering features you might expect from 10% to 200%+ FPS increase comparing to KE's original version. Highly recommended to use on modern systems
 
@@ -149,6 +162,10 @@ Performance is usually greater or equal to other opengl1 renderers
 * You can use `\record` during `\demo playback`
 * [Conditional shader stages](#conditional-shader-stages)
 * Linear dynamic lights
+* [Tabbed console](#tabbed-console) with separate frag and chat tabs
+* [`.urtdemo` recording and automatic recording](#demos)
+* [dmaHD 3D sound](#dmahd-3d-sound), enabled by default
+* `\tellme <text>` - Send a private message to yourself
 
 ## Server-specific changes/additions
 
@@ -156,10 +173,16 @@ Performance is usually greater or equal to other opengl1 renderers
 * `\sv_maxclientsPerIP` - Limit number of simultaneous connections from the same IP address
 * Much improved DDoS protection
 * `\sv_minPing | \sv_maxPing` were removed because of new much better client connection code
-* Userinfo filtering system, see docs/filter.txt
+* [Userinfo filtering and bans](#filtering-and-bans), see [docs/filter.txt](docs/filter.txt)
 * `rcon` Now is always available on dedicated servers
 * `rconPassword2` - Hidden master rcon password that can be set only from command line, eg: `+set rconPassword2 "123456"` can be used to change/revoke compromised `rconPassword`
 * Significantly reduced memory usage for client slots.
+* `\sv_sayprefix` - Prefix for server console `say` messages (default `Console:`)
+* `\sv_tellprefix` - Prefix for server console `tell` messages (default `Console_Tell:`)
+* `\sv_infiniteStamina 0|1` - Players never run out of stamina
+* `\sv_nofallDamage 0|1` - Disable fall damage
+* [Player admin commands](#player-admin-commands): `teleport`, `forcecvar`, `spoof`, `sendclientcommand`
+* [Country lookup](#country-lookup) for connecting players
 
 ## More in-depth command examples
 
@@ -171,6 +194,75 @@ cvar that specifies hotkey for fast minimize/restore main windows, set values in
 * `\in_minimize "lshift+ralt+p"`
 
 or so then do `\in_restart` to apply changes.
+
+### Tabbed console
+
+The console has four tabs:
+
+* `All` - everything
+* `General` - everything except frags and chat
+* `Frag` - frag messages
+* `Chat` - chat messages
+
+With the console open, switch tabs with Shift+Left / Shift+Right, or with the left (previous) and right (next) mouse buttons. `\clear` and `\condump <filename>` only act on the active tab.
+
+Related settings:
+
+* `\con_timestamp 0|1` - Prefix each line with the time (default `1`)
+* `\con_scale` - Console font size scale, `0.5` to `8` (default `1`)
+* `\con_size` - Console height as a percentage of the normal half-screen height (default `100`)
+
+### Demos
+
+`\record [name]` saves Urban Terror `.urtdemo` files in the `demos` folder. Without a name the file is called `demo-YYYYMMDD-HHMMSS.urtdemo`. Play it back with `\demo <name>`.
+
+* `\cl_autoRecordDemo 0|1` - Record automatically when starting or joining a game, files are named after the date, server and map
+* `\cl_drawRecording 0|1|2` - On-screen recording indicator: `0` hidden, `1` demo name and size (default), `2` size only
+
+### dmaHD 3D sound
+
+The dmaHD sound mixer by p5yc0runn3r is enabled by default. Use `\snd_restart` after changing any of these:
+
+* `\dmaHD_enable 0|1` - `0` switches back to the standard mixer
+* `\dmaHD_mixer` - Mixer type:
+  * `10` - dmaHD full 3D (default)
+  * `11` - dmaHD planar 3D
+  * `20` - dmaEX2
+  * `21` - dmaEX2 without reverb
+  * `30` - dmaEX
+* `\dmaHD_interpolation` - Resampling quality: `0` none, `1` linear, `2` cubic, `3` Hermite (default)
+* `\dmaEX_StereoSeparation` - `0.1` to `2.0` (default `0.9`)
+
+### Filtering and bans
+
+Bans are handled by the userinfo filter system. The classic `banaddr` / `listbans` commands are not compiled in.
+
+* `\filter <player> [key1 key2 ...] [date +<duration>|<date>] [reason <text>]` - Kick and ban a connected player. The `ip` key is used if no keys are given
+* `\filtercmd <filter>` - Add a filter rule written by hand
+* `\sv_filter` - Filter file name (default `filter.txt`), set to `""` to disable filtering
+
+A duration without a suffix is in minutes, other suffixes are `h` (hours), `d` (days), `w` (weeks) and `m` (months). For example, `\filter 0 ip name date +1d reason "bad guy"`.
+
+See [docs/filter.txt](docs/filter.txt) for the rule syntax.
+
+### Player admin commands
+
+`<player>` is a client number or name, as shown by `\status`.
+
+* `\teleport <player>` - Print the player's coordinates
+* `\teleport <player> <other player>` - Move a player to another player
+* `\teleport <player> <x> <y> <z>` - Move a player to the given coordinates
+* `\forcecvar <player|all|allbots> "<key>" "<value>"` - Set a userinfo value for a client, an empty value removes the key
+* `\spoof <player> <command>` - Run a game command as if the player had sent it
+* `\sendclientcommand <player|all> <command>` - Send a server command to one client or everyone
+
+Set `\sv_gotoMsgBigtext 1` to show teleport notices as big centre-screen text instead of console messages.
+
+### Country lookup
+
+With `\sv_clientTLD 1` the server shows each player's country when they connect, and `\locations` lists the countries of connected players.
+
+This needs an `ip4db.dat` database, which is **not included**. Place it in the Urban Terror root folder (next to `q3ut4`, not inside it). Only IPv4 addresses are looked up.
 
 ### \writeconfig
 
