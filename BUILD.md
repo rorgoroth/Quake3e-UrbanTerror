@@ -156,8 +156,15 @@ These apply to every build above except MSVC.
 | `RENDERER_DEFAULT` | `vulkan` | `vulkan` or `opengl` |
 | `USE_RENDERER_DLOPEN` | `0` | Build renderers as libraries, switchable with `\cl_renderer` |
 | `USE_SYSTEM_JPEG` | `0` | Use the system libjpeg |
+| `USE_URT_DEMO` | `1` | Record demos in the Urban Terror `.urtdemo` format |
+| `USE_AUTH` | `1` | Urban Terror account authentication support |
+| `USE_Q3KEY` | `1` | Derive `cl_guid` from a generated `qkey` file |
 
 Run `make clean` before changing options.
+
+To keep your own settings without editing the Makefile, put them in a `Makefile.local` file in the repository root, for example `RENDERER_DEFAULT = opengl`.
+
+Add `V=1` to see the full compiler commands.
 
 To install, pass the same options as for the build:
 
