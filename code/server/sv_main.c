@@ -62,12 +62,6 @@ cvar_t	*sv_authServerIP;
 cvar_t	*sv_auth_engine;
 #endif
 
-#ifdef USE_BANS
-cvar_t	*sv_banFile;
-serverBan_t serverBans[SERVER_MAXBANS];
-int serverBansCount = 0;
-#endif
-
 cvar_t	*sv_tellprefix;
 cvar_t	*sv_sayprefix;
 cvar_t	*sv_gotoMsgBigtext;

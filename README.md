@@ -235,7 +235,7 @@ The dmaHD sound mixer by p5yc0runn3r is enabled by default. Use `\snd_restart` a
 
 ### Filtering and bans
 
-Bans are handled by the userinfo filter system. The classic `banaddr` / `listbans` commands are not compiled in.
+Bans are handled by the userinfo filter system.
 
 * `\filter <player> [key1 key2 ...] [date +<duration>|<date>] [reason <text>]` - Kick and ban a connected player. The `ip` key is used if no keys are given
 * `\filtercmd <filter>` - Add a filter rule written by hand

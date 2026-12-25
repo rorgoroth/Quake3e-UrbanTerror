@@ -69,7 +69,7 @@ Type these in the console, with or without a leading `\`.
 | Change a value | `name value` |
 | Change and save to the config | `seta name value` |
 | Restore the default | `reset name` |
-| Search settings or commands | `cvarlist s_*` or `cmdlist *ban*` |
+| Search settings or commands | `cvarlist s_*` or `cmdlist *kick*` |
 | Set on the command line | `+set name value` (for example `+set dedicated 2`) |
 | Run a command at startup | `+command` (for example `+map ut4_casa`) |
 
@@ -902,7 +902,6 @@ These appear in the source but the standard build files do not compile them in.
 
 | Names | Why |
 |-------|-----|
-| `banUser`, `banClient`, `banaddr`, `exceptaddr`, `bandel`, `exceptdel`, `listbans`, `rehashbans`, `flushbans`, `sv_banFile` | `USE_BANS` is not defined. Use `filter` instead. |
 | `fs_locked` | Replaced by the file handle cache (`USE_HANDLE_CACHE`). |
 | `r_ext_alpha_to_coverage` | Disabled in the Vulkan renderer source. |
 | `zonelog`, `hunklog`, `hunksmalllog` | Only in memory debugging builds.
