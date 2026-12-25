@@ -182,6 +182,8 @@ See [Demos](../README.md#demos) and [ffmpeg capture](../README.md#redirect-captu
 -preset medium -crf 23 -c:v libx264 -flags +cgop -pix_fmt yuvj420p -bf 2 -c:a aac -strict -2 -b:a 160k -movflags faststart
 ```
 
+Only a fixed list of `-option value` pairs is accepted there. Options that can name other files, such as `-i` or `-vf`, are not.
+
 ## Input
 
 ### Mouse

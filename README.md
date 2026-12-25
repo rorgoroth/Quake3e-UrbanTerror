@@ -360,6 +360,8 @@ Use `\cl_aviPipeFormat` to control encoder parameters passed to ffmpeg, see [ffm
 
 If you need higher quality and bitrate - decrease the `-crf` parameter, if you need better compression at cost of cpu time - set `-preset` to *slow* or *slower*.
 
+Only a fixed list of `-option value` pairs is accepted there. Options that can name other files, such as `-i` or `-vf`, are not.
+
 And since ffmpeg can utilize all available CPU cores for faster encoding - make sure you have `\com_affinityMask` set to 0.
 
 ### Arbitrary resolution rendering
