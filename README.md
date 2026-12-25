@@ -77,7 +77,6 @@ Vulkan-only settings:
 * `\r_device` - Select the GPU to render with: `-1` first discrete GPU (default), `-2` first integrated GPU, `0` or higher for an explicit device index. Apply with `\vid_restart`
 * `\r_dither 0|1` - Ordered dithering, requires `\r_fbo 1`
 * `\r_presentBits` - Color bits used for presentation surfaces (default `24`), requires `\r_fbo 1`
-* `\r_ext_alpha_to_coverage 0|1` - Alpha-to-coverage for multisampling, requires `\r_fbo 1`
 
 In general, not counting offscreen rendering features you might expect from 10% to 200%+ FPS increase comparing to KE's original version. Highly recommended to use on modern systems
 
@@ -100,8 +99,8 @@ Performance is usually greater or equal to other opengl1 renderers
 * Much improved autocompletion (map, demo, exec and other commands), in-game `\callvote` argument autocompletion
 * `\com_affinityMask` - bind Quake3e process to bitmask-specified CPU core(s)
 * Raised filesystem limits, much faster startup with 1000+ pk3 files in use, level restart times were also reduced as well
-* `\fs_locked 0|1` - Keep opened pk3 files locked or not, removes pk3 file limit when unlocked
 * [`\writeconfig [-nd | -no-defaults] <filename>`](#writeconfig) - Write archived cvars and key bindings to a config file, optionally omitting cvars that are set to their default values
+* A full list of settings and commands is in [docs/OPTIONS.md](docs/OPTIONS.md)
 
 ## Client-specific changes/additions
 
@@ -117,7 +116,7 @@ Performance is usually greater or equal to other opengl1 renderers
 * `\in_nograb 0|1` Do not capture mouse in game, may be useful during online streaming.
 * `\s_muteWhenUnfocused 0|1`
 * `\s_muteWhenMinimized 0|1`
-* `\s_device` - Linux-only, specifies the sound device to use with ALSA, enter aplay -L in your shell to see all available options
+* `\s_device` - Linux builds without SDL only (not the release binaries), specifies the sound device to use with ALSA, enter `aplay -L` in your shell to see all available options
 * `\screenshotBMP` and `\screenshotBMP clipboard` commands
 * Hardcoded PrintScreen key - For "\screenshotBMP clipboard"
 * Hardcoded Shift+PrintScreen - For "\screenshotBMP"
@@ -133,7 +132,7 @@ Performance is usually greater or equal to other opengl1 renderers
   * `0` - 8 bit, default, moderate color banding with multi-stage shaders
   * `1` - 16 bit, enhanced blending precision, no color banding, might decrease performance on AMD/Intel GPUs
 
-* `\r_bloom 0|1|2` - High-quality light bloom postprocessing effect ([details](#high-quality-bloom))
+* `\r_bloom 0|1|2` - High-quality light bloom postprocessing effect, `2` is OpenGL only ([details](#high-quality-bloom))
 * `\r_dlightMode 0|1|2` - Dynamic light mode
   * `0` - VQ3 'fake' dynamic lights
   * `1` - New high-quality per-pixel dynamic lights, slightly faster than VQ3's on modern hardware
@@ -382,7 +381,7 @@ Requires `\r_fbo 1`, available operation modes via `\r_bloom` cvar:
 
 * `0` - disabled
 * `1` - enabled
-* `2` - enabled + applies to 2D/HUD elements too
+* `2` - enabled + applies to 2D/HUD elements too (OpenGL only)
 
 `\r_bloom_threshold` - Colour level to extract to bloom texture, default is 0.6
 
@@ -400,10 +399,10 @@ Requires `\r_fbo 1`, available operation modes via `\r_bloom` cvar:
 
 `\r_bloom_intensity` - final bloom blend factor, default is 0.5
 
-`\r_bloom_passes` - count of downsampled passes (framebuffers) to blend on final bloom image, default is 5
+`\r_bloom_passes` - (OpenGL only) count of downsampled passes (framebuffers) to blend on final bloom image, default is 5
 
-`\r_bloom_blend_base` - 0-based, topmost downsampled framebuffer to use for final image, high values can be used for stronger haze effect, results in overall weaker intensity
+`\r_bloom_blend_base` - (OpenGL only) 0-based, topmost downsampled framebuffer to use for final image, high values can be used for stronger haze effect, results in overall weaker intensity
 
-`\r_bloom_filter_size` - filter size of Gaussian Blur effect for each pass, bigger filter size means stronger and wider blur, lower value are faster, default is 6
+`\r_bloom_filter_size` - (OpenGL only) filter size of Gaussian Blur effect for each pass, bigger filter size means stronger and wider blur, lower value are faster, default is 6
 
-`\r_bloom_reflection` - bloom lens reflection effect, value is an intensity factor of the effect, negative value means blend only reflection and skip main bloom texture
+`\r_bloom_reflection` - (OpenGL only) bloom lens reflection effect, value is an intensity factor of the effect, negative value means blend only reflection and skip main bloom texture
