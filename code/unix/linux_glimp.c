@@ -137,12 +137,6 @@ static cvar_t *in_nograb; // this is strictly for developers
 
 cvar_t *in_forceCharset;
 
-#ifdef USE_JOYSTICK
-cvar_t   *in_joystick      = NULL;
-cvar_t   *in_joystickDebug = NULL;
-cvar_t   *joy_threshold    = NULL;
-#endif
-
 static int mouse_accel_numerator;
 static int mouse_accel_denominator;
 static int mouse_threshold;
@@ -2068,18 +2062,6 @@ void IN_Init( void )
 		mouse_avail = qfalse;
 	}
 
-#ifdef USE_JOYSTICK
-	// bk001130 - from cvs.17 (mkv), joystick variables
-	in_joystick = Cvar_Get( "in_joystick", "0", CVAR_ARCHIVE_ND | CVAR_LATCH );
-	Cvar_SetDescription( in_joystick, "Whether or not joystick support is on." );
-	// bk001130 - changed this to match win32
-	in_joystickDebug = Cvar_Get( "in_debugjoystick", "0", CVAR_TEMP );
-	joy_threshold = Cvar_Get( "joy_threshold", "0.15", CVAR_ARCHIVE_ND ); // FIXME: in_joythreshold
-	Cvar_SetDescription( joy_threshold, "Threshold of joystick moving distance." );
-
-	IN_StartupJoystick(); // bk001130 - from cvs1.17 (mkv)
-#endif
-
 	Cmd_AddCommand( "minimize", IN_Minimize );
 	Cmd_AddCommand( "in_restart", IN_Restart_f );
 
@@ -2112,10 +2094,6 @@ void IN_Restart_f( void )
 
 void IN_Frame( void )
 {
-
-#ifdef USE_JOYSTICK
-	IN_JoyMove();
-#endif
 
 	if ( Key_GetCatcher() & KEYCATCH_CONSOLE ) {
 		// temporarily deactivate if not in the game and
@@ -2212,13 +2190,3 @@ qboolean Key_CapsLockOn( void )
 	return ( state.led_mask & 1 ) ? qtrue : qfalse;
 }
 
-
-#ifdef USE_JOYSTICK
-// bk010216 - added stubs for non-Linux UNIXes here
-// FIXME - use NO_JOYSTICK or something else generic
-
-#if (defined( __FreeBSD__ ) || defined( __sun)) // rb010123
-void IN_StartupJoystick( void ) {}
-void IN_JoyMove( void ) {}
-#endif
-#endif

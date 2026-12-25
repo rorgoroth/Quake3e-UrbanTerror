@@ -205,9 +205,8 @@ typedef enum {
 	K_EURO,
 	K_UNDO,
 
-	// Gamepad controls
-	// Ordered to match SDL2 game controller buttons and axes
-	// Do not change this order without also changing IN_GamepadMove() in SDL_input.c
+	// Gamepad key codes. Nothing generates these, but they stay so that
+	// the key numbers shared with the game modules do not change.
 	K_PAD0_A,
 	K_PAD0_B,
 	K_PAD0_X,

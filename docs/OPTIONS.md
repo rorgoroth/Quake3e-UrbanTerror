@@ -619,7 +619,6 @@ Apply with `net_restart`.
 | `graphshift` | `0` | C | Graph offset. |
 | `s_show` | `0` | C | Print sounds being played. |
 | `s_testsound` | `0` | C | Play a test tone. |
-| `in_debugjoystick` | `0` |  | Joystick debugging (only in builds with joystick support). |
 
 ### Collision
 
@@ -691,7 +690,6 @@ These report state or are set by the engine. You normally do not change them.
 | `sv_referencedPakNames` | – | RI | Names of referenced pk3 files. |
 | `sv_killserver` | `0` |  | Internal flag to stop the server. |
 | `com_errorMessage` | – | R | Last error message. |
-| `in_availableJoysticks` | detected | R | Detected joysticks (only in builds with joystick support). |
 | `cl_auth` | `0` | R | Authentication state (builds with `USE_AUTH`). |
 | `cl_auth_engine` | `1` | R | Authentication support version (builds with `USE_AUTH`). |
 
@@ -905,7 +903,6 @@ These appear in the source but the standard build files do not compile them in.
 | Names | Why |
 |-------|-----|
 | `banUser`, `banClient`, `banaddr`, `exceptaddr`, `bandel`, `exceptdel`, `listbans`, `rehashbans`, `flushbans`, `sv_banFile` | `USE_BANS` is not defined. Use `filter` instead. |
-| `in_joystick`, `in_joystickNo`, `in_joystickUseAnalog`, `in_joyBallScale`, `joy_threshold`, `j_pitch`, `j_yaw`, `j_forward`, `j_side`, `j_up`, `j_pitch_axis`, `j_yaw_axis`, `j_forward_axis`, `j_side_axis`, `j_up_axis` | `USE_JOYSTICK` is not defined. |
 | `fs_locked` | Replaced by the file handle cache (`USE_HANDLE_CACHE`). |
 | `r_ext_alpha_to_coverage` | Disabled in the Vulkan renderer source. |
 | `zonelog`, `hunklog`, `hunksmalllog` | Only in memory debugging builds.

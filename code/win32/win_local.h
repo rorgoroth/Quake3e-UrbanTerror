@@ -111,7 +111,6 @@ void	Sys_DestroyConsole( void );
 
 void	IN_Init (void);
 void	IN_Shutdown (void);
-void	IN_JoystickCommands (void);
 
 void	IN_Activate( qboolean active );
 void	IN_Frame( void );

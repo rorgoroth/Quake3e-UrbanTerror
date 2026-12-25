@@ -828,7 +828,7 @@ int WINAPI WinMain( HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLin
 		// run the game
 		Com_Frame( qfalse );
 #else
-		// make sure mouse and joystick are only called once a frame
+		// make sure mouse is only called once a frame
 		IN_Frame();
 		// run the game
 		Com_Frame( CL_NoDelay() );

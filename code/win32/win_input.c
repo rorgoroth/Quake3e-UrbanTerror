@@ -19,7 +19,7 @@ along with Quake III Arena source code; if not, write to the Free Software
 Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 ===========================================================================
 */
-// win_input.c -- win32 mouse and joystick code
+// win_input.c -- win32 mouse code
 // 02/21/97 JCB Added extended DirectInput code to support external controllers.
 
 #include "../client/client.h"
@@ -39,26 +39,6 @@ static WinMouseVars_t s_wmv;
 static POINT window_center;
 static POINT client_center;
 
-#ifdef USE_JOYSTICK
-//
-// Joystick definitions
-//
-#define	JOY_MAX_AXES		6				// X, Y, Z, R, U, V
-
-typedef struct {
-	qboolean	avail;
-	int			id;			// joystick number
-	JOYCAPS		jc;
-
-	int			oldbuttonstate;
-	int			oldpovstate;
-
-	JOYINFOEX	ji;
-} joystickInfo_t;
-
-static	joystickInfo_t	joy;
-#endif
-
 
 cvar_t	*in_minimize;
 cvar_t	*in_nograb;
@@ -66,18 +46,7 @@ cvar_t	*in_nograb;
 cvar_t	*in_mouse;
 cvar_t  *in_logitechbug;
 
-#ifdef USE_JOYSTICK
-cvar_t	*in_joystick;
-cvar_t	*in_joyBallScale;
-cvar_t	*in_debugJoystick;
-cvar_t	*joy_threshold;
-#endif
-
 // forward-referenced functions
-#ifdef USE_JOYSTICK
-void IN_StartupJoystick (void);
-void IN_JoyMove(void);
-#endif
 
 /*
 ============================================================
@@ -1048,15 +1017,9 @@ IN_Startup
 void IN_Startup( void ) {
 	Com_DPrintf( "\n------- Input Initialization -------\n" );
 	IN_StartupMouse();
-#ifdef USE_JOYSTICK
-	IN_StartupJoystick ();
-#endif
 	Com_DPrintf( "------------------------------------\n" );
 
 	in_mouse->modified = qfalse;
-#ifdef USE_JOYSTICK
-	in_joystick->modified = qfalse;
-#endif
 }
 
 
@@ -1081,17 +1044,6 @@ IN_Init
 void IN_Restart_f( void );
 
 void IN_Init( void ) {
-
-#ifdef USE_JOYSTICK
-	// joystick variables
-	in_joystick = Cvar_Get( "in_joystick", "0", CVAR_ARCHIVE | CVAR_LATCH );
-	Cvar_SetDescription( in_joystick, "Whether or not joystick support is on." );
-	in_joyBallScale = Cvar_Get( "in_joyBallScale", "0.02", CVAR_ARCHIVE );
-	Cvar_SetDescription( in_joyBallScale, "Sets the scale of a joyball rotation to player model rotation." );
-	in_debugJoystick = Cvar_Get( "in_debugjoystick", "0", CVAR_TEMP );
-	joy_threshold = Cvar_Get( "joy_threshold", "0.15", CVAR_ARCHIVE );
-	Cvar_SetDescription( joy_threshold, "Threshold of joystick moving distance." );
-#endif
 
 	// mouse variables
 	in_mouse = Cvar_Get ("in_mouse", "1", CVAR_ARCHIVE |CVAR_LATCH );
@@ -1145,11 +1097,6 @@ Called every frame, even if not generating commands
 ==================
 */
 void IN_Frame( void ) {
-	// post joystick events
-#ifdef USE_JOYSTICK
-	IN_JoyMove();
-#endif
-
 	if ( !s_wmv.mouseInitialized ) {
 		return;
 	}
@@ -1193,230 +1140,3 @@ void IN_Restart_f( void ) {
 }
 
 
-/*
-=========================================================================
-
-JOYSTICK
-
-=========================================================================
-*/
-
-#ifdef USE_JOYSTICK
-/*
-===============
-IN_StartupJoystick
-===============
-*/
-void IN_StartupJoystick (void) {
-	int			numdevs;
-	MMRESULT	mmr;
-
-	// assume no joystick
-	joy.avail = qfalse;
-
-	if (! in_joystick->integer ) {
-		Com_DPrintf ("Joystick is not active.\n");
-		return;
-	}
-
-	// verify joystick driver is present
-	if ((numdevs = joyGetNumDevs ()) == 0)
-	{
-		Com_DPrintf ("joystick not found -- driver not present\n");
-		return;
-	}
-
-	// cycle through the joystick ids for the first valid one
-	mmr = 0;
-	for (joy.id=0 ; joy.id<numdevs ; joy.id++)
-	{
-		Com_Memset (&joy.ji, 0, sizeof(joy.ji));
-		joy.ji.dwSize = sizeof(joy.ji);
-		joy.ji.dwFlags = JOY_RETURNCENTERED;
-
-		if ((mmr = joyGetPosEx (joy.id, &joy.ji)) == JOYERR_NOERROR)
-			break;
-	}
-
-	// abort startup if we didn't find a valid joystick
-	if (mmr != JOYERR_NOERROR)
-	{
-		Com_DPrintf ("joystick not found -- no valid joysticks (%x)\n", mmr);
-		return;
-	}
-
-	// get the capabilities of the selected joystick
-	// abort startup if command fails
-	Com_Memset (&joy.jc, 0, sizeof(joy.jc));
-	if ((mmr = joyGetDevCaps (joy.id, &joy.jc, sizeof(joy.jc))) != JOYERR_NOERROR)
-	{
-		Com_DPrintf ("joystick not found -- invalid joystick capabilities (%x)\n", mmr);
-		return;
-	}
-
-	Com_DPrintf( "Joystick found.\n" );
-	Com_DPrintf( "Pname: %s\n", joy.jc.szPname );
-	Com_DPrintf( "OemVxD: %s\n", joy.jc.szOEMVxD );
-	Com_DPrintf( "RegKey: %s\n", joy.jc.szRegKey );
-
-	Com_DPrintf( "Numbuttons: %i / %i\n", joy.jc.wNumButtons, joy.jc.wMaxButtons );
-	Com_DPrintf( "Axis: %i / %i\n", joy.jc.wNumAxes, joy.jc.wMaxAxes );
-	Com_DPrintf( "Caps: 0x%x\n", joy.jc.wCaps );
-	if ( joy.jc.wCaps & JOYCAPS_HASPOV ) {
-		Com_DPrintf( "HASPOV\n" );
-	} else {
-		Com_DPrintf( "no POV\n" );
-	}
-
-	// old button and POV states default to no buttons pressed
-	joy.oldbuttonstate = 0;
-	joy.oldpovstate = 0;
-
-	// mark the joystick as available
-	joy.avail = qtrue;
-}
-
-/*
-===========
-JoyToF
-===========
-*/
-float JoyToF( int value ) {
-	float	fValue;
-
-	// move centerpoint to zero
-	value -= 32768;
-
-	// convert range from -32768..32767 to -1..1
-	fValue = (float)value / 32768.0;
-
-	if ( fValue < -1 ) {
-		fValue = -1;
-	}
-	if ( fValue > 1 ) {
-		fValue = 1;
-	}
-	return fValue;
-}
-
-int JoyToI( int value ) {
-	// move centerpoint to zero
-	value -= 32768;
-
-	return value;
-}
-
-int	joyDirectionKeys[16] = {
-	K_LEFTARROW, K_RIGHTARROW,
-	K_UPARROW, K_DOWNARROW,
-	K_JOY16, K_JOY17,
-	K_JOY18, K_JOY19,
-	K_JOY20, K_JOY21,
-	K_JOY22, K_JOY23,
-
-	K_JOY24, K_JOY25,
-	K_JOY26, K_JOY27
-};
-
-/*
-===========
-IN_JoyMove
-===========
-*/
-void IN_JoyMove( void ) {
-	float	fAxisValue;
-	int		i;
-	DWORD	buttonstate, povstate;
-	int		x, y;
-
-	// verify joystick is available and that the user wants to use it
-	if ( !joy.avail ) {
-		return;
-	}
-
-	// collect the joystick data, if possible
-	Com_Memset (&joy.ji, 0, sizeof(joy.ji));
-	joy.ji.dwSize = sizeof(joy.ji);
-	joy.ji.dwFlags = JOY_RETURNALL;
-
-	if ( joyGetPosEx (joy.id, &joy.ji) != JOYERR_NOERROR ) {
-		// read error occurred
-		// turning off the joystick seems too harsh for 1 read error,
-		// but what should be done?
-		// Com_Printf ("IN_ReadJoystick: no response\n");
-		// joy.avail = false;
-		return;
-	}
-
-	if ( in_debugJoystick->integer ) {
-		Com_Printf( "%8x %5i %5.2f %5.2f %5.2f %5.2f %6i %6i\n",
-			JoyToI( joy.ji.dwButtons ),
-			JoyToI( joy.ji.dwPOV ),
-			JoyToF( joy.ji.dwXpos ), JoyToF( joy.ji.dwYpos ),
-			JoyToF( joy.ji.dwZpos ), JoyToF( joy.ji.dwRpos ),
-			JoyToI( joy.ji.dwUpos ), JoyToI( joy.ji.dwVpos ) );
-	}
-
-	// loop through the joystick buttons
-	// key a joystick event or auxiliary event for higher number buttons for each state change
-	buttonstate = joy.ji.dwButtons;
-	for ( i=0 ; i < joy.jc.wNumButtons ; i++ ) {
-		if ( (buttonstate & (1<<i)) && !(joy.oldbuttonstate & (1<<i)) ) {
-			Sys_QueEvent( g_wv.sysMsgTime, SE_KEY, K_JOY1 + i, qtrue, 0, NULL );
-		}
-		if ( !(buttonstate & (1<<i)) && (joy.oldbuttonstate & (1<<i)) ) {
-			Sys_QueEvent( g_wv.sysMsgTime, SE_KEY, K_JOY1 + i, qfalse, 0, NULL );
-		}
-	}
-	joy.oldbuttonstate = buttonstate;
-
-	povstate = 0;
-
-	// convert main joystick motion into 6 direction button bits
-	for (i = 0; i < joy.jc.wNumAxes && i < 4 ; i++) {
-		// get the floating point zero-centered, potentially-inverted data for the current axis
-		fAxisValue = JoyToF( (&joy.ji.dwXpos)[i] );
-
-		if ( fAxisValue < -joy_threshold->value ) {
-			povstate |= (1<<(i*2));
-		} else if ( fAxisValue > joy_threshold->value ) {
-			povstate |= (1<<(i*2+1));
-		}
-	}
-
-	// convert POV information from a direction into 4 button bits
-	if ( joy.jc.wCaps & JOYCAPS_HASPOV ) {
-		if ( joy.ji.dwPOV != JOY_POVCENTERED ) {
-			if (joy.ji.dwPOV == JOY_POVFORWARD)
-				povstate |= 1<<12;
-			if (joy.ji.dwPOV == JOY_POVBACKWARD)
-				povstate |= 1<<13;
-			if (joy.ji.dwPOV == JOY_POVRIGHT)
-				povstate |= 1<<14;
-			if (joy.ji.dwPOV == JOY_POVLEFT)
-				povstate |= 1<<15;
-		}
-	}
-
-	// determine which bits have changed and key an auxiliary event for each change
-	for (i=0 ; i < 16 ; i++) {
-		if ( (povstate & (1<<i)) && !(joy.oldpovstate & (1<<i)) ) {
-			Sys_QueEvent( g_wv.sysMsgTime, SE_KEY, joyDirectionKeys[i], qtrue, 0, NULL );
-		}
-
-		if ( !(povstate & (1<<i)) && (joy.oldpovstate & (1<<i)) ) {
-			Sys_QueEvent( g_wv.sysMsgTime, SE_KEY, joyDirectionKeys[i], qfalse, 0, NULL );
-		}
-	}
-	joy.oldpovstate = povstate;
-
-	// if there is a trackball like interface, simulate mouse moves
-	if ( joy.jc.wNumAxes >= 6 ) {
-		x = JoyToI( joy.ji.dwUpos ) * in_joyBallScale->value;
-		y = JoyToI( joy.ji.dwVpos ) * in_joyBallScale->value;
-		if ( x || y ) {
-			Sys_QueEvent( g_wv.sysMsgTime, SE_MOUSE, x, y, 0, NULL );
-		}
-	}
-}
-#endif
