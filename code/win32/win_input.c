@@ -39,25 +39,6 @@ static WinMouseVars_t s_wmv;
 static POINT window_center;
 static POINT client_center;
 
-#ifdef USE_MIDI
-//
-// MIDI definitions
-//
-static void IN_StartupMIDI( void );
-static void IN_ShutdownMIDI( void );
-
-#define MAX_MIDIIN_DEVICES	8
-
-typedef struct {
-	int			numDevices;
-	MIDIINCAPS	caps[MAX_MIDIIN_DEVICES];
-
-	HMIDIIN		hMidiIn;
-} MidiInfo_t;
-
-static MidiInfo_t s_midiInfo;
-#endif
-
 #ifdef USE_JOYSTICK
 //
 // Joystick definitions
@@ -79,13 +60,6 @@ static	joystickInfo_t	joy;
 #endif
 
 
-#ifdef USE_MIDI
-cvar_t	*in_midi;
-cvar_t	*in_midiport;
-cvar_t	*in_midichannel;
-cvar_t	*in_mididevice;
-#endif
-
 cvar_t	*in_minimize;
 cvar_t	*in_nograb;
 
@@ -103,10 +77,6 @@ cvar_t	*joy_threshold;
 #ifdef USE_JOYSTICK
 void IN_StartupJoystick (void);
 void IN_JoyMove(void);
-#endif
-
-#ifdef USE_MIDI
-static void MidiInfo_f( void );
 #endif
 
 /*
@@ -1081,9 +1051,6 @@ void IN_Startup( void ) {
 #ifdef USE_JOYSTICK
 	IN_StartupJoystick ();
 #endif
-#ifdef USE_MIDI
-	IN_StartupMIDI();
-#endif
 	Com_DPrintf( "------------------------------------\n" );
 
 	in_mouse->modified = qfalse;
@@ -1101,10 +1068,6 @@ IN_Shutdown
 void IN_Shutdown( void ) {
 	IN_DeactivateMouse();
 	IN_ShutdownDIMouse();
-#ifdef USE_MIDI
-	IN_ShutdownMIDI();
-	Cmd_RemoveCommand( "midiinfo" );
-#endif
 	Cmd_RemoveCommand( "minimize" );
 	Cmd_RemoveCommand( "in_restart" );
 }
@@ -1118,18 +1081,6 @@ IN_Init
 void IN_Restart_f( void );
 
 void IN_Init( void ) {
-
-#ifdef USE_MIDI
-	// MIDI input controler variables
-	in_midi = Cvar_Get( "in_midi", "0", CVAR_ARCHIVE );
-	in_midiport = Cvar_Get( "in_midiport", "1", CVAR_ARCHIVE );
-	Cvar_SetDescription( in_midiport, "Toggle the use of a midi port as an input device." );
-	in_midichannel = Cvar_Get( "in_midichannel", "1", CVAR_ARCHIVE );
-	Cvar_SetDescription( in_midichannel, "Toggle the use of a midi channel as an input device." );
-	in_mididevice = Cvar_Get( "in_mididevice", "0", CVAR_ARCHIVE );
-	Cvar_SetDescription( in_mididevice, "Toggle the use of a midi device as an input device." );
-	Cmd_AddCommand( "midiinfo", MidiInfo_f );
-#endif
 
 #ifdef USE_JOYSTICK
 	// joystick variables
@@ -1467,157 +1418,5 @@ void IN_JoyMove( void ) {
 			Sys_QueEvent( g_wv.sysMsgTime, SE_MOUSE, x, y, 0, NULL );
 		}
 	}
-}
-#endif
-
-/*
-=========================================================================
-
-MIDI
-
-=========================================================================
-*/
-
-#ifdef USE_MIDI
-static void MIDI_NoteOff( int note )
-{
-	int qkey;
-
-	qkey = note - 60 + K_AUX1;
-
-	if ( qkey > 255 || qkey < K_AUX1 )
-		return;
-
-	Sys_QueEvent( g_wv.sysMsgTime, SE_KEY, qkey, qfalse, 0, NULL );
-}
-
-static void MIDI_NoteOn( int note, int velocity )
-{
-	int qkey;
-
-	if ( velocity == 0 ) {
-		MIDI_NoteOff( note );
-		return;
-	}
-
-	qkey = note - 60 + K_AUX1;
-
-	if ( qkey > 255 || qkey < K_AUX1 )
-		return;
-
-	Sys_QueEvent( g_wv.sysMsgTime, SE_KEY, qkey, qtrue, 0, NULL );
-}
-
-static void CALLBACK MidiInProc( HMIDIIN hMidiIn, UINT uMsg, DWORD dwInstance,
-								 DWORD dwParam1, DWORD dwParam2 )
-{
-	int message;
-
-	switch ( uMsg )
-	{
-	case MIM_OPEN:
-		break;
-	case MIM_CLOSE:
-		break;
-	case MIM_DATA:
-		message = dwParam1 & 0xff;
-
-		// note on
-		if ( ( message & 0xf0 ) == 0x90 )
-		{
-			if ( ( ( message & 0x0f ) + 1 ) == in_midichannel->integer )
-				MIDI_NoteOn( ( dwParam1 & 0xff00 ) >> 8, ( dwParam1 & 0xff0000 ) >> 16 );
-		}
-		else if ( ( message & 0xf0 ) == 0x80 )
-		{
-			if ( ( ( message & 0x0f ) + 1 ) == in_midichannel->integer )
-				MIDI_NoteOff( ( dwParam1 & 0xff00 ) >> 8 );
-		}
-		break;
-	case MIM_LONGDATA:
-		break;
-	case MIM_ERROR:
-		break;
-	case MIM_LONGERROR:
-		break;
-	}
-
-//	Sys_QueEvent( sys_msg_time, SE_KEY, wMsg, qtrue, 0, NULL );
-}
-
-static void MidiInfo_f( void )
-{
-	int i;
-
-	const char *enableStrings[] = { "disabled", "enabled" };
-
-	Com_Printf( "\nMIDI control:       %s\n", enableStrings[in_midi->integer != 0] );
-	Com_Printf( "port:               %d\n", in_midiport->integer );
-	Com_Printf( "channel:            %d\n", in_midichannel->integer );
-	Com_Printf( "current device:     %d\n", in_mididevice->integer );
-	Com_Printf( "number of devices:  %d\n", s_midiInfo.numDevices );
-	for ( i = 0; i < s_midiInfo.numDevices; i++ )
-	{
-		if ( i == Cvar_VariableIntegerValue( "in_mididevice" ) )
-			Com_Printf( "***" );
-		else
-			Com_Printf( "..." );
-		Com_Printf(    "device %2d:       %s\n", i, s_midiInfo.caps[i].szPname );
-		Com_Printf( "...manufacturer ID: 0x%hx\n", s_midiInfo.caps[i].wMid );
-		Com_Printf( "...product ID:      0x%hx\n", s_midiInfo.caps[i].wPid );
-
-		Com_Printf( "\n" );
-	}
-}
-
-static void IN_StartupMIDI( void )
-{
-	int i;
-
-	if ( !Cvar_VariableIntegerValue( "in_midi" ) )
-		return;
-
-	//
-	// enumerate MIDI IN devices
-	//
-	s_midiInfo.numDevices = midiInGetNumDevs();
-	if ( s_midiInfo.numDevices > MAX_MIDIIN_DEVICES ) {
-		s_midiInfo.numDevices = MAX_MIDIIN_DEVICES;
-	}
-
-	for ( i = 0; i < s_midiInfo.numDevices; i++ )
-	{
-		midiInGetDevCaps( i, &s_midiInfo.caps[i], sizeof( s_midiInfo.caps[i] ) );
-	}
-
-	if ( in_mididevice->integer < 0 || in_mididevice->integer >= s_midiInfo.numDevices ) {
-		Com_DPrintf( "WARNING: invalid MIDI device %d\n", in_mididevice->integer );
-		return;
-	}
-
-	//
-	// open the MIDI IN port
-	//
-	if ( midiInOpen( &s_midiInfo.hMidiIn,
-		             in_mididevice->integer,
-					 ( unsigned long ) MidiInProc,
-					 ( unsigned long ) NULL,
-					 CALLBACK_FUNCTION ) != MMSYSERR_NOERROR )
-	{
-		Com_DPrintf( "WARNING: could not open MIDI device %d: '%s'\n",
-								in_mididevice->integer , s_midiInfo.caps[in_mididevice->integer].szPname );
-		return;
-	}
-
-	midiInStart( s_midiInfo.hMidiIn );
-}
-
-static void IN_ShutdownMIDI( void )
-{
-	if ( s_midiInfo.hMidiIn )
-	{
-		midiInClose( s_midiInfo.hMidiIn );
-	}
-	Com_Memset( &s_midiInfo, 0, sizeof( s_midiInfo ) );
 }
 #endif

@@ -832,7 +832,6 @@ These are normally bound to keys. The `+` form runs on key press and the `-` for
 | `s_info` | Sound system information. |
 | `s_list` | List loaded sounds. |
 | `s_stop` | Stop all sounds. |
-| `midiinfo` | MIDI information (only in builds with MIDI support). |
 
 ### Server administration
 
@@ -907,7 +906,6 @@ These appear in the source but the standard build files do not compile them in.
 |-------|-----|
 | `banUser`, `banClient`, `banaddr`, `exceptaddr`, `bandel`, `exceptdel`, `listbans`, `rehashbans`, `flushbans`, `sv_banFile` | `USE_BANS` is not defined. Use `filter` instead. |
 | `in_joystick`, `in_joystickNo`, `in_joystickUseAnalog`, `in_joyBallScale`, `joy_threshold`, `j_pitch`, `j_yaw`, `j_forward`, `j_side`, `j_up`, `j_pitch_axis`, `j_yaw_axis`, `j_forward_axis`, `j_side_axis`, `j_up_axis` | `USE_JOYSTICK` is not defined. |
-| `in_midi`, `in_midiport`, `in_midichannel`, `in_mididevice` | `USE_MIDI` is not defined. |
 | `fs_locked` | Replaced by the file handle cache (`USE_HANDLE_CACHE`). |
 | `r_ext_alpha_to_coverage` | Disabled in the Vulkan renderer source. |
 | `zonelog`, `hunklog`, `hunksmalllog` | Only in memory debugging builds.
