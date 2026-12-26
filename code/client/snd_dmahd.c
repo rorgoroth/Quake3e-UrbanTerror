@@ -1304,7 +1304,8 @@ void dmaHD_Update_Mix(void)
 	// Updates s_soundtime
 	S_GetSoundtime();
 
-	if (s_soundtime <= lastsoundtime) return;
+	// the clock can step back, e.g. after video capture, so only skip if it hasn't moved
+	if (s_soundtime == lastsoundtime) return;
 	lastsoundtime = s_soundtime;
 
 	// clear any sound effects that end before the current time,
