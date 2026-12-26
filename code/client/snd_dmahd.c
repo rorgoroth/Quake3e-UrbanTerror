@@ -546,10 +546,62 @@ PART#02: dmaHD: Mixing
 ===============================================================================
 */
 
-static void dmaHD_PaintChannelFrom16_HHRTF(channel_t *ch, const sfx_t *sc, int count, int sampleOffset, int bufferOffset, int chan)
+// A stretch of the paint buffer and the part of the sound that belongs there.
+typedef struct
 {
-	int vol, i, so;
-	portable_samplepair_t *samp = &dmaHD_paintbuffer[bufferOffset];
+	int		out;	// offset into the block being painted
+	int		src;	// first sample of the sound
+	int		count;
+} dmaHD_span_t;
+
+/*
+======================
+dmaHD_DelayedSpans
+
+A block of "count" output samples starts at "sampleOffset" in the sound, and
+the listener hears it "delay" samples late. A one-shot sound stays silent until
+the delay has passed, a looped sound still plays the end of its previous cycle.
+Returns the number of spans.
+======================
+*/
+static int dmaHD_DelayedSpans( dmaHD_span_t span[2], int count, int sampleOffset, int delay, int length, qboolean looped )
+{
+	int	src, out, n, spans;
+
+	src = sampleOffset - delay;
+	out = 0;
+
+	if (looped)
+	{
+		src %= length;
+		if (src < 0) src += length;
+	}
+	else if (src < 0)
+	{
+		out = -src;
+		count += src;
+		src = 0;
+	}
+
+	for (spans = 0 ; spans < 2 && count > 0 && src < length ; spans++)
+	{
+		n = (count > length - src) ? length - src : count;
+		span[spans].out = out;
+		span[spans].src = src;
+		span[spans].count = n;
+		out += n;
+		count -= n;
+		if (!looped) return spans + 1;
+		src = 0;
+	}
+
+	return spans;
+}
+
+static void dmaHD_PaintChannelFrom16_HHRTF(channel_t *ch, const sfx_t *sc, int count, int sampleOffset, int bufferOffset, int chan, qboolean looped)
+{
+	int vol, i, j, spans;
+	dmaHD_span_t span[2];
 	short *samples;
 	short *tsamples;
 	int *out;
@@ -557,97 +609,98 @@ static void dmaHD_PaintChannelFrom16_HHRTF(channel_t *ch, const sfx_t *sc, int c
 
 	if (dmaHD_snd_vol <= 0) return;
 
-	so = sampleOffset - chs->offset;
-	if (so < 0) { count += so; so = 0; } // [count -= (-so)] == [count += so]
-	if ((so + count) >= sc->soundLength) count = sc->soundLength - so;
-	if (count <= 0) return;
-	if (chs->bassvol > 0) // Process low frequency
+	spans = dmaHD_DelayedSpans(span, count, sampleOffset, chs->offset, sc->soundLength, looped);
+	for (j = 0 ; j < spans ; j++)
 	{
-		samples = &((short*)sc->soundData)[sc->soundLength]; // Select bass frequency offset (just after high frequency)
-		// Calculate volumes.
-		vol = chs->bassvol * dmaHD_snd_vol;
-		tsamples = &samples[so];
-		out = (int*)samp;
-		if (chan == 1) out++;
-		for (i = 0; i < count; i++) {
-			*out += (*tsamples * vol) >> 8; ++tsamples; ++out; ++out;
+		if (chs->bassvol > 0) // Process low frequency
+		{
+			samples = &((short*)sc->soundData)[sc->soundLength]; // Select bass frequency offset (just after high frequency)
+			// Calculate volumes.
+			vol = chs->bassvol * dmaHD_snd_vol;
+			tsamples = &samples[span[j].src];
+			out = (int*)&dmaHD_paintbuffer[bufferOffset + span[j].out];
+			if (chan == 1) out++;
+			for (i = 0; i < span[j].count; i++) {
+				*out += (*tsamples * vol) >> 8; ++tsamples; ++out; ++out;
+			}
 		}
-	}
-	if (chs->vol > 0) // Process high frequency
-	{
-		samples = (short*)sc->soundData; // Select high frequency offset.
-		// Calculate volumes.
-		vol = chs->vol * dmaHD_snd_vol;
-		tsamples = &samples[so];
-		out = (int*)samp;
-		if (chan == 1) out++;
-		for (i = 0; i < count; i++) {
-			*out += (*tsamples * vol) >> 8; ++tsamples; ++out; ++out;
+		if (chs->vol > 0) // Process high frequency
+		{
+			samples = (short*)sc->soundData; // Select high frequency offset.
+			// Calculate volumes.
+			vol = chs->vol * dmaHD_snd_vol;
+			tsamples = &samples[span[j].src];
+			out = (int*)&dmaHD_paintbuffer[bufferOffset + span[j].out];
+			if (chan == 1) out++;
+			for (i = 0; i < span[j].count; i++) {
+				*out += (*tsamples * vol) >> 8; ++tsamples; ++out; ++out;
+			}
 		}
 	}
 }
 
-static void dmaHD_PaintChannelFrom16_dmaEX2(channel_t *ch, const sfx_t *sc, int count, int sampleOffset, int bufferOffset)
+static void dmaHD_PaintChannelFrom16_dmaEX2(channel_t *ch, const sfx_t *sc, int count, int sampleOffset, int bufferOffset, qboolean looped)
 {
-	int data, rvol, lvol, i, so;
-	portable_samplepair_t *samp = &dmaHD_paintbuffer[bufferOffset];
+	int data, rvol, lvol, i, j, spans;
+	dmaHD_span_t span[2];
 	short *samples;
 	short *tsamples;
 	int *out;
 
 	if (dmaHD_snd_vol <= 0) return;
 
-	so = sampleOffset - ch->l.offset;
-	if (so < 0) { count += so; so = 0; } // [count -= (-so)] == [count += so]
-	if ((so + count) > sc->soundLength) count = sc->soundLength - so;
-	if (count <= 0) return;
+	spans = dmaHD_DelayedSpans(span, count, sampleOffset, ch->l.offset, sc->soundLength, looped);
+	for (j = 0 ; j < spans ; j++)
+	{
+		if (ch->l.bassvol > 0) // Process low frequency.
+		{
+			samples = &((short*)sc->soundData)[sc->soundLength]; // Select bass frequency offset (just after high frequency)
+			// Calculate volumes.
+			lvol = ch->l.bassvol * dmaHD_snd_vol;
+			tsamples = &samples[span[j].src];
+			out = (int*)&dmaHD_paintbuffer[bufferOffset + span[j].out];
+			for (i = 0; i < span[j].count; i++)
+			{
+				data = (*tsamples * lvol) >> 8; ++tsamples;
+				*out += data; ++out; // L
+				*out += data; ++out; // R
+			}
+		}
+		if (ch->l.vol > 0 || ch->r.vol > 0) // Process high frequency.
+		{
+			samples = (short*)sc->soundData; // Select high frequency offset.
+			// Calculate volumes.
+			lvol = ch->l.vol * dmaHD_snd_vol;
+			rvol = ch->r.vol * dmaHD_snd_vol;
+			// Behind viewer?
+			if (ch->fixed_origin && ch->sodrot[0] < 0)
+			{
+				if (ch->r.vol > ch->l.vol) lvol = -lvol; else rvol = -rvol;
+			}
+			tsamples = &samples[span[j].src];
+			out = (int*)&dmaHD_paintbuffer[bufferOffset + span[j].out];
+			for (i = 0; i < span[j].count; i++)
+			{
+				*out += (*tsamples * lvol) >> 8; ++out; // L
+				*out += (*tsamples * rvol) >> 8; ++out; // R
+				++tsamples;
+			}
+		}
+	}
 
-	if (ch->l.bassvol > 0) // Process low frequency.
-	{
-		samples = &((short*)sc->soundData)[sc->soundLength]; // Select bass frequency offset (just after high frequency)
-		// Calculate volumes.
-		lvol = ch->l.bassvol * dmaHD_snd_vol;
-		tsamples = &samples[so];
-		out = (int*)samp;
-		for (i = 0; i < count; i++)
-		{
-			data = (*tsamples * lvol) >> 8; ++tsamples;
-			*out += data; ++out; // L
-			*out += data; ++out; // R
-		}
-	}
-	if (ch->l.vol > 0 || ch->r.vol > 0) // Process high frequency.
+	if (ch->l.reverbvol <= 0 && ch->r.reverbvol <= 0) return;
+
+	// Process high frequency reverb, which arrives later than the direct sound.
+	spans = dmaHD_DelayedSpans(span, count, sampleOffset, ch->l.reverboffset, sc->soundLength, looped);
+	for (j = 0 ; j < spans ; j++)
 	{
 		samples = (short*)sc->soundData; // Select high frequency offset.
-		// Calculate volumes.
-		lvol = ch->l.vol * dmaHD_snd_vol;
-		rvol = ch->r.vol * dmaHD_snd_vol;
-		// Behind viewer?
-		if (ch->fixed_origin && ch->sodrot[0] < 0)
-		{
-			if (ch->r.vol > ch->l.vol) lvol = -lvol; else rvol = -rvol;
-		}
-		tsamples = &samples[so];
-		out = (int*)samp;
-		for (i = 0; i < count; i++)
-		{
-			*out += (*tsamples * lvol) >> 8; ++out; // L
-			*out += (*tsamples * rvol) >> 8; ++out; // R
-			++tsamples;
-		}
-	}
-	if (ch->l.reverbvol > 0 || ch->r.reverbvol > 0) // Process high frequency reverb.
-	{
-		samples = (short*)sc->soundData; // Select high frequency offset.
-		so = sampleOffset - ch->l.reverboffset;
-		if (so < 0) { count += so; so = 0; } // [count -= (-so)] == [count += so]
-		if ((so + count) > sc->soundLength) count = sc->soundLength - so;
 		// Calculate volumes for reverb.
 		lvol = ch->l.reverbvol * dmaHD_snd_vol;
 		rvol = ch->r.reverbvol * dmaHD_snd_vol;
-		tsamples = &samples[so];
-		out = (int*)samp;
-		for (i = 0; i < count; i++)
+		tsamples = &samples[span[j].src];
+		out = (int*)&dmaHD_paintbuffer[bufferOffset + span[j].out];
+		for (i = 0; i < span[j].count; i++)
 		{
 			*out += (*tsamples * lvol) >> 8; ++out; // L
 			*out += (*tsamples * rvol) >> 8; ++out; // R
@@ -656,23 +709,16 @@ static void dmaHD_PaintChannelFrom16_dmaEX2(channel_t *ch, const sfx_t *sc, int 
 	}
 }
 
-static void dmaHD_PaintChannelFrom16_dmaEX(channel_t *ch, const sfx_t *sc, int count, int sampleOffset, int bufferOffset)
+static void dmaHD_PaintChannelFrom16_dmaEX(channel_t *ch, const sfx_t *sc, int count, int sampleOffset, int bufferOffset, qboolean looped)
 {
-	int rvol, lvol, i, so;
-	portable_samplepair_t *samp = &dmaHD_paintbuffer[bufferOffset];
+	int rvol, lvol, i, j, spans;
+	dmaHD_span_t span[2];
 	short *samples, *bsamples;
 	int *out;
 
 	if (dmaHD_snd_vol <= 0) return;
-
-	so = sampleOffset - ch->l.offset;
-	if (so < 0) { count += so; so = 0; } // [count -= (-so)] == [count += so]
-	if ((so + count) > sc->soundLength) count = sc->soundLength - so;
-	if (count <= 0) return;
 	if (ch->l.vol <= 0 && ch->r.vol <= 0) return;
 
-	samples = &((short*)sc->soundData)[so]; // Select high frequency offset.
-	bsamples = &((short*)sc->soundData)[sc->soundLength + so]; // Select bass frequency offset (just after high frequency)
 	// Calculate volumes.
 	lvol = ch->l.vol * dmaHD_snd_vol;
 	rvol = ch->r.vol * dmaHD_snd_vol;
@@ -681,37 +727,44 @@ static void dmaHD_PaintChannelFrom16_dmaEX(channel_t *ch, const sfx_t *sc, int c
 	{
 		if (lvol < rvol) lvol = -lvol; else rvol = -rvol;
 	}
-	out = (int*)samp;
-	for (i = 0; i < count; i++)
+
+	spans = dmaHD_DelayedSpans(span, count, sampleOffset, ch->l.offset, sc->soundLength, looped);
+	for (j = 0 ; j < spans ; j++)
 	{
-		*out += ((*samples * lvol) >> 8) + ((*bsamples * lvol) >> 8); ++out; // L
-		*out += ((*samples * rvol) >> 8) + ((*bsamples * rvol) >> 8); ++out; // R
-		++samples; ++bsamples;
+		samples = &((short*)sc->soundData)[span[j].src]; // Select high frequency offset.
+		bsamples = &((short*)sc->soundData)[sc->soundLength + span[j].src]; // Select bass frequency offset (just after high frequency)
+		out = (int*)&dmaHD_paintbuffer[bufferOffset + span[j].out];
+		for (i = 0; i < span[j].count; i++)
+		{
+			*out += ((*samples * lvol) >> 8) + ((*bsamples * lvol) >> 8); ++out; // L
+			*out += ((*samples * rvol) >> 8) + ((*bsamples * rvol) >> 8); ++out; // R
+			++samples; ++bsamples;
+		}
 	}
 }
 
-static void dmaHD_PaintChannelFrom16(channel_t *ch, const sfx_t *sc, int count, int sampleOffset, int bufferOffset)
+static void dmaHD_PaintChannelFrom16(channel_t *ch, const sfx_t *sc, int count, int sampleOffset, int bufferOffset, qboolean looped)
 {
 	switch (dmaHD_Mixer->integer)
 	{
 	// Hybrid-HRTF
 	case 10:
 	case 11:
-		dmaHD_PaintChannelFrom16_HHRTF(ch, sc, count, sampleOffset, bufferOffset, 0); // LEFT
-		dmaHD_PaintChannelFrom16_HHRTF(ch, sc, count, sampleOffset, bufferOffset, 1); // RIGHT
+		dmaHD_PaintChannelFrom16_HHRTF(ch, sc, count, sampleOffset, bufferOffset, 0, looped); // LEFT
+		dmaHD_PaintChannelFrom16_HHRTF(ch, sc, count, sampleOffset, bufferOffset, 1, looped); // RIGHT
 		break;
 	// dmaEX2
 	case 20:
-		dmaHD_PaintChannelFrom16_dmaEX2(ch, sc, count, sampleOffset, bufferOffset);
+		dmaHD_PaintChannelFrom16_dmaEX2(ch, sc, count, sampleOffset, bufferOffset, looped);
 		break;
 	case 21:
 		// No reverb.
 		ch->l.reverbvol = ch->r.reverbvol = 0;
-		dmaHD_PaintChannelFrom16_dmaEX2(ch, sc, count, sampleOffset, bufferOffset);
+		dmaHD_PaintChannelFrom16_dmaEX2(ch, sc, count, sampleOffset, bufferOffset, looped);
 		break;
 	// dmaEX
 	case 30:
-		dmaHD_PaintChannelFrom16_dmaEX(ch, sc, count, sampleOffset, bufferOffset);
+		dmaHD_PaintChannelFrom16_dmaEX(ch, sc, count, sampleOffset, bufferOffset, looped);
 		break;
 	}
 }
@@ -829,7 +882,7 @@ void dmaHD_PaintChannels( int endtime )
 			sampleOffset = ltime - ch->startSample;
 			count = end - ltime;
 			if (sampleOffset + count >= sc->soundLength) count = sc->soundLength - sampleOffset;
-			if (count > 0) dmaHD_PaintChannelFrom16(ch, sc, count, sampleOffset, 0);
+			if (count > 0) dmaHD_PaintChannelFrom16(ch, sc, count, sampleOffset, 0, qfalse);
 		}
 
 		// paint in the looped channels.
@@ -850,7 +903,7 @@ void dmaHD_PaintChannels( int endtime )
 				if (sampleOffset + count >= sc->soundLength) count = sc->soundLength - sampleOffset;
 				if (count > 0)
 				{
-					dmaHD_PaintChannelFrom16(ch, sc, count, sampleOffset, ltime - s_paintedtime);
+					dmaHD_PaintChannelFrom16(ch, sc, count, sampleOffset, ltime - s_paintedtime, qtrue);
 					ltime += count;
 				}
 			} while (ltime < end);
