@@ -43,10 +43,10 @@ const int demo_protocols[] = { 66, 67, OLD_PROTOCOL_VERSION, URT_PROTOCOL_VERSIO
 
 #ifdef DEDICATED
 #define MIN_COMHUNKMEGS		48
-#define DEF_COMHUNKMEGS		56
+#define DEF_COMHUNKMEGS		128
 #else
 #define MIN_COMHUNKMEGS		64
-#define DEF_COMHUNKMEGS		128
+#define DEF_COMHUNKMEGS		256
 #endif
 
 #ifdef USE_MULTI_SEGMENT
