@@ -238,7 +238,7 @@ Apply latched settings with `snd_restart`.
 | `s_khz` | `22` | SL | Sampling rate in kHz: 8, 11, 22, 44 or 48. |
 | `s_mixAhead` | `0.2` | S | Seconds of audio mixed in advance. Raise it if sound stutters. |
 | `s_mixOffset` | `0` | SD | Extra offset applied to sound mixing. |
-| `com_soundMegs` | `8` | SL | Memory for loaded sounds, in MB. |
+| `com_soundMegs` | `16` | SL | Memory for loaded sounds, in MB. |
 
 ### dmaHD 3D mixer
 
@@ -528,8 +528,8 @@ The engine creates these; the game module decides what they do.
 | `com_maxfpsUnfocused` | `60` | S | Frame rate limit while the window is not focused. |
 | `com_yieldCPU` | `1` | S | Milliseconds to sleep between frames to reduce CPU load. |
 | `com_affinityMask` | – | S | CPU cores to run on: `A` all, `P` performance, `E` efficiency, or a `0x` mask; `+` and `-` add or remove. |
-| `com_hunkMegs` | 128 (dedicated 56) | SL | Main game memory in MB. |
-| `com_zoneMegs` | `25` | SL | Small allocation memory in MB. |
+| `com_hunkMegs` | 256 (dedicated 128) | SL | Main game memory in MB. |
+| `com_zoneMegs` | `12` | SL | Small allocation memory in MB. |
 | `vm_game` | `2` | S | Game module: `0` native library, `1` interpreted QVM, `2` compiled QVM. |
 | `vm_cgame` | `2` | S | Client game module: same values. |
 | `vm_ui` | `2` | S | Menu module: same values. |

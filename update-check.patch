@@ -1,0 +1,75 @@
+From 149f5044aae066a92fa0e884fb144317b8569f29 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sat, 26 Dec 2026 11:55:21 +0000
+Subject: [PATCH] Raise the default com_hunkMegs and com_soundMegs
+
+com_hunkMegs goes from 128 to 256, and from 56 to 128 for the dedicated
+server. com_soundMegs goes from 8 to 16. Saved values in q3config.cfg
+still override the new defaults.
+
+Also correct the com_zoneMegs default in docs/OPTIONS.md.
+
+Co-Authored-By: Claude Sonnet 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01QTTtvEBqWsZFQe15SqoBsD
+---
+ code/client/snd_mem.c | 2 +-
+ code/qcommon/common.c | 4 ++--
+ docs/OPTIONS.md       | 6 +++---
+ 3 files changed, 6 insertions(+), 6 deletions(-)
+
+diff --git a/code/client/snd_mem.c b/code/client/snd_mem.c
+index 8624c991..ffc06c22 100644
+--- a/code/client/snd_mem.c
++++ b/code/client/snd_mem.c
+@@ -33,7 +33,7 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
+ #include "snd_codec.h"
+ #include "snd_dmahd.h"
+
+-#define DEF_COMSOUNDMEGS "8"
++#define DEF_COMSOUNDMEGS "16"
+
+ /*
+ ===============================================================================
+diff --git a/code/qcommon/common.c b/code/qcommon/common.c
+index a490d537..815e8c96 100644
+--- a/code/qcommon/common.c
++++ b/code/qcommon/common.c
+@@ -43,10 +43,10 @@ const int demo_protocols[] = { 66, 67, OLD_PROTOCOL_VERSION, URT_PROTOCOL_VERSIO
+
+ #ifdef DEDICATED
+ #define MIN_COMHUNKMEGS		48
+-#define DEF_COMHUNKMEGS		56
++#define DEF_COMHUNKMEGS		128
+ #else
+ #define MIN_COMHUNKMEGS		64
+-#define DEF_COMHUNKMEGS		128
++#define DEF_COMHUNKMEGS		256
+ #endif
+
+ #ifdef USE_MULTI_SEGMENT
+diff --git a/docs/OPTIONS.md b/docs/OPTIONS.md
+index 9fae7ea3..6fa44897 100644
+--- a/docs/OPTIONS.md
++++ b/docs/OPTIONS.md
+@@ -238,7 +238,7 @@ Apply latched settings with `snd_restart`.
+ | `s_khz` | `22` | SL | Sampling rate in kHz: 8, 11, 22, 44 or 48. |
+ | `s_mixAhead` | `0.2` | S | Seconds of audio mixed in advance. Raise it if sound stutters. |
+ | `s_mixOffset` | `0` | SD | Extra offset applied to sound mixing. |
+-| `com_soundMegs` | `8` | SL | Memory for loaded sounds, in MB. |
++| `com_soundMegs` | `16` | SL | Memory for loaded sounds, in MB. |
+
+ ### dmaHD 3D mixer
+
+@@ -528,8 +528,8 @@ The engine creates these; the game module decides what they do.
+ | `com_maxfpsUnfocused` | `60` | S | Frame rate limit while the window is not focused. |
+ | `com_yieldCPU` | `1` | S | Milliseconds to sleep between frames to reduce CPU load. |
+ | `com_affinityMask` | – | S | CPU cores to run on: `A` all, `P` performance, `E` efficiency, or a `0x` mask; `+` and `-` add or remove. |
+-| `com_hunkMegs` | 128 (dedicated 56) | SL | Main game memory in MB. |
+-| `com_zoneMegs` | `25` | SL | Small allocation memory in MB. |
++| `com_hunkMegs` | 256 (dedicated 128) | SL | Main game memory in MB. |
++| `com_zoneMegs` | `12` | SL | Small allocation memory in MB. |
+ | `vm_game` | `2` | S | Game module: `0` native library, `1` interpreted QVM, `2` compiled QVM. |
+ | `vm_cgame` | `2` | S | Client game module: same values. |
+ | `vm_ui` | `2` | S | Menu module: same values. |
+--
+2.43.0
