@@ -155,6 +155,7 @@ See [Fast client-initiated downloads](../README.md#fast-client-initiated-downloa
 | `scr_conspeed` | `3` |  | Console open and close speed. |
 | `cl_conColor` | – |  | Console background colour as `R G B A` (0–255). Use `seta` to keep it. |
 | `cl_conXOffset` | `0` |  | Horizontal offset of on-screen messages. |
+| `cl_menuText` | empty |  | Text shown below the crosshair while in a game, for menus made with scripts. `\|` starts a new line. Not saved. |
 | `cl_consoleKeys` | `~ ` 0x7e 0x60` | S | Space separated keys or characters that open the console (SDL builds). |
 | `cl_noprint` | `0` |  | Stop printing information to the console. |
 | `cl_motd` | `1` |  | Show the message of the day. |

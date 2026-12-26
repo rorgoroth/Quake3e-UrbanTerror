@@ -30,6 +30,7 @@ static cvar_t		*cl_debuggraph;
 static cvar_t		*cl_graphheight;
 static cvar_t		*cl_graphscale;
 static cvar_t		*cl_graphshift;
+static cvar_t		*cl_menuText;
 
 /*
 ================
@@ -564,6 +565,87 @@ static void SCR_DrawVoipMeter( void ) {
 
 
 /*
+=================
+SCR_DrawMenuText
+
+Draws cl_menuText below the crosshair, for menus made with scripts.
+"|" starts a new line, color codes work.
+=================
+*/
+static void SCR_DrawMenuText( void ) {
+	static const vec4_t backColor = { 0.0f, 0.0f, 0.0f, 0.5f };
+	char		line[MAX_STRING_CHARS];
+	const char	*text, *end, *s;
+	int			charWidth, charHeight, shadow;
+	int			lines, width, len, x, y, xx, pass, ch;
+
+	if ( !cl_menuText->string[0] ) {
+		return;
+	}
+
+	charHeight = cls.glconfig.vidHeight / 40;
+	charWidth = charHeight / 2;
+	shadow = charHeight / 16 + 1;
+
+	// size of the whole block
+	lines = 0;
+	width = 0;
+	for ( text = cl_menuText->string; text; text = end ? end + 1 : NULL ) {
+		end = strchr( text, '|' );
+		Q_strncpyz( line, text, sizeof( line ) );
+		if ( end && end - text < (int)sizeof( line ) ) {
+			line[end - text] = '\0';
+		}
+		len = SCR_Strlen( line );
+		if ( len > width ) {
+			width = len;
+		}
+		lines++;
+	}
+
+	x = ( cls.glconfig.vidWidth - width * charWidth ) / 2;
+	y = cls.glconfig.vidHeight * 0.56f;
+
+	re.SetColor( backColor );
+	re.DrawStretchPic( x - charWidth, y - charHeight / 2, ( width + 2 ) * charWidth,
+		( lines + 1 ) * charHeight, 0, 0, 0, 0, cls.whiteShader );
+
+	for ( text = cl_menuText->string; text; text = end ? end + 1 : NULL, y += charHeight ) {
+		end = strchr( text, '|' );
+		Q_strncpyz( line, text, sizeof( line ) );
+		if ( end && end - text < (int)sizeof( line ) ) {
+			line[end - text] = '\0';
+		}
+
+		// drop shadow first, then the colored text
+		for ( pass = 0; pass < 2; pass++ ) {
+			re.SetColor( g_color_table[ ColorIndex( pass ? COLOR_WHITE : COLOR_BLACK ) ] );
+			xx = x;
+			for ( s = line; *s; s++ ) {
+				if ( Q_IsColorString( s ) ) {
+					if ( pass ) {
+						re.SetColor( g_color_table[ ColorIndexFromChar( s[1] ) ] );
+					}
+					s++;
+					continue;
+				}
+				ch = *s & 255;
+				if ( ch != ' ' ) {
+					re.DrawStretchPic( xx + ( pass ? 0 : shadow ), y + ( pass ? 0 : shadow ),
+						charWidth, charHeight, ( ch & 15 ) * 0.0625f, ( ch >> 4 ) * 0.0625f,
+						( ch & 15 ) * 0.0625f + 0.0625f, ( ch >> 4 ) * 0.0625f + 0.0625f,
+						cls.charSetShader );
+				}
+				xx += charWidth;
+			}
+		}
+	}
+
+	re.SetColor( NULL );
+}
+
+
+/*
 ===============================================================================
 
 DEBUG GRAPH
@@ -638,6 +720,8 @@ void SCR_Init( void ) {
 	Cvar_CheckRange( cl_graphheight, "1", NULL, CV_INTEGER );
 	cl_graphscale = Cvar_Get ("graphscale", "1", CVAR_CHEAT);
 	cl_graphshift = Cvar_Get ("graphshift", "0", CVAR_CHEAT);
+	cl_menuText = Cvar_Get ("cl_menuText", "", CVAR_TEMP);
+	Cvar_SetDescription( cl_menuText, "Text shown below the crosshair, \"|\" starts a new line." );
 
 	scr_initialized = qtrue;
 }
@@ -724,6 +808,7 @@ static void SCR_DrawScreenField( stereoFrame_t stereoFrame ) {
 #ifdef USE_VOIP
 			SCR_DrawVoipMeter();
 #endif
+			SCR_DrawMenuText();
 			break;
 		}
 	}

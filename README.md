@@ -151,6 +151,7 @@ Performance is usually greater or equal to other opengl1 renderers
 * [`\video-pipe`](#redirect-captured-video-to-ffmpeg-input-pipe) - Redirect captured video to ffmpeg input pipe and save encoded file as `<filename>`
 * [`\r_renderWidth | \r_renderHeight`](#arbitrary-resolution-rendering) - arbitrary resolution rendering, requires `\r_fbo 1`
 * `\cl_conColor [RRR GGG BBB AAA]` - Custom console color, non-archived, use `\seta` command to set archive flag and store in config
+* `\cl_menuText <text>` - Show text below the crosshair, `|` starts a new line, for menus made with `\vstr` scripts, see [docs/vsay.cfg](docs/vsay.cfg) for an example menu.
 * `\cl_autoNudge 0|1` - Automatic time nudge that uses your average ping as the time nudge, values:
   * `0` - Use fixed `\cl_timeNudge`
   * `1` - Factor of median average ping to use as timenudge
