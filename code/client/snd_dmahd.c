@@ -484,30 +484,24 @@ qboolean dmaHD_LoadSound(sfx_t *sfx)
 	snd_info_t info;
 	char dmahd_soundName[MAX_QPATH];
 	char *lpext;
+	size_t len;
 
 	// Player specific sounds are never directly loaded.
 	if (sfx->soundName[0] == '*') return qfalse;
 
-	strcpy(dmahd_soundName, sfx->soundName);
-	if ((lpext = strrchr(sfx->soundName, '.')) != NULL)
+	// Look for a "<name>_dmahd<ext>" replacement first, unless its name would be too long.
+	len = strlen(sfx->soundName);
+	if ((lpext = strrchr(sfx->soundName, '.')) == NULL) lpext = sfx->soundName + len;
+	data = NULL;
+	if (len + strlen("_dmahd") < sizeof(dmahd_soundName))
 	{
-		strcpy(dmahd_soundName, sfx->soundName);
-		*(strrchr(dmahd_soundName, '.')) = '\0'; // for sure there is a '.'
+		Com_sprintf(dmahd_soundName, sizeof(dmahd_soundName), "%.*s_dmahd%s",
+			(int)(lpext - sfx->soundName), sfx->soundName, lpext);
+		// Just check if file exists
+		if (FS_FOpenFileRead(dmahd_soundName, NULL, qtrue) == qtrue)
+			data = S_CodecLoad(dmahd_soundName, &info);
 	}
-	strcat(dmahd_soundName, "_dmahd");
-	if (lpext != NULL) strcat(dmahd_soundName, lpext);
-
-	// Just check if file exists
-	if (FS_FOpenFileRead(dmahd_soundName, NULL, qtrue) == qtrue)
-	{
-		// Load it in.
-		if (!(data = S_CodecLoad(dmahd_soundName, &info))) return qfalse;
-	}
-	else
-	{
-		// Load it in.
-		if (!(data = S_CodecLoad(sfx->soundName, &info))) return qfalse;
-	}
+	if (data == NULL && (data = S_CodecLoad(sfx->soundName, &info)) == NULL) return qfalse;
 
 	// Information
 	Com_DPrintf("Loading sound: %s", sfx->soundName);
