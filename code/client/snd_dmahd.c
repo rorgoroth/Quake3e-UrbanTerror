@@ -1238,6 +1238,7 @@ void dmaHD_AddLoopSounds (void)
 		ch = &loop_channels[numLoopChannels];
 
 		dmaHD_SpatializeReset(ch);
+		ch->thesfx = loop->sfx; // spatializing depends on it
 		ch->fixed_origin = qtrue;
 		ch->master_vol = (loop->kill) ? 127 : 90; // 3D / Sphere
 		dmaHD_SpatializeOrigin(loop->origin, ch);
@@ -1250,7 +1251,6 @@ void dmaHD_AddLoopSounds (void)
 		ch->r.vol = VOLCLAMP(ch->r.vol);
 		ch->l.bassvol = VOLCLAMP(ch->l.bassvol);
 		ch->r.bassvol = VOLCLAMP(ch->r.bassvol);
-		ch->thesfx = loop->sfx;
 		ch->doppler = qfalse;
 
 		//#pragma omp critical
