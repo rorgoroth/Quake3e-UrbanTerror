@@ -514,8 +514,8 @@ qboolean dmaHD_LoadSound(sfx_t *sfx)
 	{
 		Com_sprintf(dmahd_soundName, sizeof(dmahd_soundName), "%.*s_dmahd%s",
 			(int)(lpext - sfx->soundName), sfx->soundName, lpext);
-		// Just check if file exists
-		if (FS_FOpenFileRead(dmahd_soundName, NULL, qtrue) == qtrue)
+		// Just check if file exists, this returns its size
+		if (FS_FOpenFileRead(dmahd_soundName, NULL, qtrue) > 0)
 			data = S_CodecLoad(dmahd_soundName, &info);
 	}
 	if (data == NULL && (data = S_CodecLoad(sfx->soundName, &info)) == NULL) return qfalse;

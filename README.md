@@ -233,6 +233,8 @@ The dmaHD sound mixer by p5yc0runn3r is enabled by default. Use `\snd_restart` a
 * `\dmaHD_interpolation` - Resampling quality: `0` none, `1` linear, `2` cubic, `3` Hermite (default)
 * `\dmaEX_StereoSeparation` - `0.1` to `2.0` (default `0.9`)
 
+A sound file named `<name>_dmahd.<ext>` is used in place of `<name>.<ext>` while dmaHD is enabled.
+
 ### Filtering and bans
 
 Bans are handled by the userinfo filter system.
