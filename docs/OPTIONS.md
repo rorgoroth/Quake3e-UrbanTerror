@@ -244,7 +244,7 @@ Apply latched settings with `snd_restart`.
 
 | Setting | Default | Flags | Description |
 |---|---|---|---|
-| `dmaHD_enable` | `1` | S | `1` use dmaHD, `0` use the standard mixer. |
+| `dmaHD_enable` | `1` | SL | `1` use dmaHD, `0` use the standard mixer. |
 | `dmaHD_mixer` | `10` | S | `10` HD full 3D, `11` HD planar 3D, `20` dmaEX2, `21` dmaEX2 without reverb, `30` dmaEX. |
 | `dmaHD_interpolation` | `3` | S | Resampling: `0` none, `1` linear, `2` cubic, `3` Hermite. |
 | `dmaEX_StereoSeparation` | `0.9` | S | Stereo separation, `0.1` to `2.0`. |

@@ -157,7 +157,9 @@ extern sfx_t					s_knownSfx[];
 extern int						s_numSfx;
 
 extern cvar_t					*s_mixahead;
-cvar_t							*dmaHD_Enable = NULL;
+// Set when the sound system starts. The mixer and the format of the loaded sounds
+// depend on it, so it must not follow dmaHD_enable until the next sound restart.
+static qboolean					dmaHD_active;
 cvar_t							*dmaHD_Interpolation;
 cvar_t							*dmaHD_Mixer;
 cvar_t							*dmaEX_StereoSeparation;
@@ -1324,10 +1326,7 @@ dmaHD_Enabled
 */
 qboolean dmaHD_Enabled(void)
 {
-	if (dmaHD_Enable == NULL)
-		dmaHD_Enable = Cvar_Get("dmaHD_enable", "1", CVAR_ARCHIVE); //@p5yc0runn3r- Turn on by default
-
-	return (dmaHD_Enable->integer);
+	return dmaHD_active;
 }
 
 // ====================================================================
@@ -1400,8 +1399,11 @@ qboolean dmaHD_Init(soundInterface_t *si)
 {
 	if (!si) return qfalse;
 
+	//@p5yc0runn3r- Turn on by default
+	dmaHD_active = Cvar_Get("dmaHD_enable", "1", CVAR_ARCHIVE | CVAR_LATCH)->integer ? qtrue : qfalse;
+
 	// Return if not enabled.
-	if (!dmaHD_Enabled()) return qtrue;
+	if (!dmaHD_active) return qtrue;
 
 	dmaHD_Mixer = Cvar_Get("dmaHD_mixer", "10", CVAR_ARCHIVE);
 	if (dmaHD_Mixer->integer != 10 &&

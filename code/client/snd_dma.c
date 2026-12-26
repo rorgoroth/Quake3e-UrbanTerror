@@ -1599,9 +1599,8 @@ qboolean S_Base_Init( soundInterface_t *si ) {
 	si->SoundList = S_Base_SoundList;
 
 #ifndef NO_DMAHD
-	if (dmaHD_Enabled())
-		return dmaHD_Init(si);
-#endif
-
+	return dmaHD_Init(si); // keeps the standard mixer if dmaHD_enable is 0
+#else
 	return qtrue;
+#endif
 }
