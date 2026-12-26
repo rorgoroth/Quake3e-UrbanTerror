@@ -1490,6 +1490,10 @@ static void S_Base_Shutdown( void ) {
 
 	s_soundStarted = qfalse;
 
+#ifndef NO_DMAHD
+	dmaHD_FreeAllSounds();
+#endif
+
 	s_numSfx = 0; // clean up sound cache -EC-
 
 	if ( dma_buffer2 != buffer2 )

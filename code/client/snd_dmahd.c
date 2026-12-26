@@ -212,41 +212,61 @@ PART#01: dmaHD: dma sound EXtension : MEMORY
 
 int g_dmaHD_allocatedsoundmemory = 0;
 
+static void dmaHD_FreeSound( sfx_t *sfx )
+{
+	if (sfx->soundData == NULL) return;
+
+	g_dmaHD_allocatedsoundmemory -= (sfx->soundLength * 2) * sizeof(short);
+	free(sfx->soundData);
+	sfx->soundData = NULL;
+	sfx->inMemory = qfalse;
+}
+
 /*
 ======================
 dmaHD_FreeOldestSound
+
+Returns qfalse if there was nothing left to free
 ======================
 */
 
-void dmaHD_FreeOldestSound( void )
+static qboolean dmaHD_FreeOldestSound( void )
 {
-	int	i, oldest, used;
-	sfx_t *sfx;
-	short* buffer;
-
-	oldest = Com_Milliseconds();
-	used = 0;
+	int	i;
+	sfx_t *sfx, *oldest = NULL;
 
 	for (i = 1 ; i < s_numSfx ; i++)
 	{
 		sfx = &s_knownSfx[i];
-		if (sfx->inMemory && sfx->lastTimeUsed < oldest)
-		{
-			used = i;
-			oldest = sfx->lastTimeUsed;
-		}
+		if (sfx->soundData != NULL && (oldest == NULL || sfx->lastTimeUsed - oldest->lastTimeUsed < 0))
+			oldest = sfx;
 	}
 
-	sfx = &s_knownSfx[used];
+	if (oldest == NULL) return qfalse;
 
-	Com_DPrintf("dmaHD_FreeOldestSound: freeing sound %s\n", sfx->soundName);
+	Com_DPrintf("dmaHD_FreeOldestSound: freeing sound %s\n", oldest->soundName);
+	dmaHD_FreeSound(oldest);
 
-	i = (sfx->soundLength * 2) * sizeof(short);
-	g_dmaHD_allocatedsoundmemory -= i;
-	if (g_dmaHD_allocatedsoundmemory < 0) g_dmaHD_allocatedsoundmemory = 0;
-	if ((buffer = (short*)sfx->soundData) != NULL) free(buffer);
-	sfx->inMemory = qfalse;
-	sfx->soundData = NULL;
+	return qtrue;
+}
+
+/*
+======================
+dmaHD_FreeAllSounds
+
+Called before the sound system forgets its list of sounds
+======================
+*/
+void dmaHD_FreeAllSounds( void )
+{
+	int	i;
+
+	// sounds of the standard mixer are not ours to free
+	if (!dmaHD_active) return;
+
+	for (i = 0 ; i < s_numSfx ; i++) dmaHD_FreeSound(&s_knownSfx[i]);
+
+	g_dmaHD_allocatedsoundmemory = 0;
 }
 
 /*
@@ -260,16 +280,11 @@ short* dmaHD_AllocateSoundBuffer(int samples)
 	int bytes = samples * sizeof(short);
 	short* buffer;
 
-	while (g_dmaHD_allocatedsoundmemory > 0 &&
-		(g_dmaHD_allocatedsoundmemory + bytes) > MAX_SOUNDBYTES) dmaHD_FreeOldestSound();
+	while (g_dmaHD_allocatedsoundmemory + bytes > MAX_SOUNDBYTES && dmaHD_FreeOldestSound()) {}
 
 	if (s_numSfx >= (MAX_SFX - 8)) dmaHD_FreeOldestSound();
 
-	do
-	{
-		if ((buffer = (short*)malloc(bytes)) != NULL) break;
-		dmaHD_FreeOldestSound();
-	} while(g_dmaHD_allocatedsoundmemory > 0);
+	while ((buffer = (short*)malloc(bytes)) == NULL && dmaHD_FreeOldestSound()) {}
 
 	if (buffer == NULL) Com_Error (ERR_FATAL, "Out of Memory");
 
@@ -511,7 +526,7 @@ qboolean dmaHD_LoadSound(sfx_t *sfx)
 	if (info.rate != dma.speed) Com_DPrintf(" [%d Hz -> %d Hz]", info.rate, dma.speed);
 	Com_DPrintf("\n");
 
-	sfx->lastTimeUsed = Com_Milliseconds() + 1;
+	sfx->lastTimeUsed = s_soundtime + 1;
 
 	// Do not compress.
 	sfx->soundCompressionMethod = 0;
@@ -806,7 +821,8 @@ void dmaHD_PaintChannels( int endtime )
 		ch = s_channels;
 		for ( i = 0; i < MAX_CHANNELS ; i++, ch++ )
 		{
-			if (!ch->thesfx) continue;
+			// may have been freed to make room for another sound
+			if (!ch->thesfx || ch->thesfx->soundData == NULL) continue;
 
 			ltime = s_paintedtime;
 			sc = ch->thesfx;
@@ -1148,14 +1164,12 @@ sum up the channel multipliers.
 */
 void dmaHD_AddLoopSounds (void)
 {
-	int			i, time;
+	int			i;
 	channel_t	*ch;
 	loopSound_t	*loop;
 	static int	loopFrame;
 
 	numLoopChannels = 0;
-
-	time = Com_Milliseconds();
 
 	loopFrame++;
 	//#pragma omp parallel for private(loop, ch)
@@ -1175,7 +1189,7 @@ void dmaHD_AddLoopSounds (void)
 		ch->master_vol = (loop->kill) ? 127 : 90; // 3D / Sphere
 		dmaHD_SpatializeOrigin(loop->origin, ch);
 
-		loop->sfx->lastTimeUsed = time;
+		loop->sfx->lastTimeUsed = s_soundtime;
 
 		ch->master_vol = 127;
 		// Clip volumes.
