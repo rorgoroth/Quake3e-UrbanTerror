@@ -124,6 +124,7 @@ LIGHT SAMPLING
 
 extern	cvar_t	*r_ambientScale;
 extern	cvar_t	*r_directedScale;
+extern	cvar_t	*r_flatModelLight;
 extern	cvar_t	*r_debugLight;
 
 /*
@@ -314,7 +315,7 @@ void R_SetupEntityLighting( const trRefdef_t *refdef, trRefEntity_t *ent ) {
 
 	// if NOWORLDMODEL, only use dynamic lights (menu system, etc)
 	if ( !(refdef->rdflags & RDF_NOWORLDMODEL )
-		&& tr.world->lightGridData ) {
+		&& tr.world->lightGridData && !r_flatModelLight->integer ) {
 		R_SetupEntityLightingGrid( ent );
 	} else {
 		ent->ambientLight[0] = ent->ambientLight[1] =

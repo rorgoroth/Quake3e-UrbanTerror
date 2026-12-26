@@ -140,6 +140,7 @@ Performance is usually greater or equal to other opengl1 renderers
 * `\r_modeFullscreen` - Dedicated mode string for fullscreen mode, set to `-2` to use desktop resolution, set empty to use `\r_mode` in all cases.
 * `\r_nomip 0|1`- Apply picmip only on worldspawn textures
 * `\r_neatsky 0|1` - nopicmip for skyboxes
+* `\r_flatModelLight 0|1` - `1` (default) lights all models evenly, `0` lights them from the map's light grid. Can be changed on the fly.
 * `\r_greyscale [0..1.0]` - Desaturates rendered frame, requires `\r_fbo 1`, can be changed on the fly.
 * `\r_mapGreyScale [-1.0..1.0]` - Desaturate world map textures only, works independently from `\r_greyscale`, Negative values desaturates lightmaps only.
 * `\r_ext_multisample 0|2|4|6|8` - Multi-sample anti-aliasing, requires `\r_fbo 1`, can be changed on the fly.

@@ -175,6 +175,7 @@ cvar_t	*r_defaultImage;
 
 cvar_t	*r_ambientScale;
 cvar_t	*r_directedScale;
+cvar_t	*r_flatModelLight;
 cvar_t	*r_debugLight;
 cvar_t	*r_debugSort;
 cvar_t	*r_printShaders;
@@ -1668,6 +1669,9 @@ static void R_Register( void )
 	ri.Cvar_SetDescription( r_ambientScale, "Light grid ambient light scaling on entity models." );
 	r_directedScale = ri.Cvar_Get( "r_directedScale", "1", CVAR_CHEAT );
 	ri.Cvar_SetDescription( r_directedScale, "Light grid direct light scaling on entity models." );
+	r_flatModelLight = ri.Cvar_Get( "r_flatModelLight", "1", CVAR_ARCHIVE );
+	ri.Cvar_CheckRange( r_flatModelLight, "0", "1", CV_INTEGER );
+	ri.Cvar_SetDescription( r_flatModelLight, "Light all models evenly instead of from the map's light grid." );
 
 	r_anaglyphMode = ri.Cvar_Get( "r_anaglyphMode", "0", CVAR_ARCHIVE_ND );
 	ri.Cvar_SetDescription( r_anaglyphMode, "Enable rendering of anaglyph images. Valid options for 3D glasses types:\n 0: Disabled\n 1: Red-cyan\n 2: Red-blue\n 3: Red-green\n 4: Green-magenta" );
