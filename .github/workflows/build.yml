@@ -2,6 +2,9 @@ name: build
 on:
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   windows:
     name: windows
@@ -105,6 +108,8 @@ jobs:
 
   create-release:
     needs: [windows, linux, macos]
+    permissions:
+      contents: write
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
